@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChurnGuard — Laporan</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex}
+
+/* ── SIDEBAR ── */
+.sidebar{width:240px;min-height:100vh;background:#1e293b;border-right:1px solid #334155;display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100}
+.sidebar-top{flex:1;padding:20px 14px}
+.sidebar-bottom{padding:14px;border-top:1px solid #334155}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:28px;padding:4px 0}
+.brand-icon{width:36px;height:36px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+.brand-name{font-size:15px;font-weight:600;color:#f1f5f9}
+.brand-tag{font-size:10px;color:#3b82f6;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.nav-section{margin-bottom:20px}
+.nav-label{font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px;padding:0 8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13px;color:#94a3b8;text-decoration:none;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:#334155;color:#e2e8f0}
+.nav-item.active{background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(29,78,216,.15));color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+.nav-item i{font-size:16px;width:18px}
+.user-card{display:flex;align-items:center;gap:10px}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:500;color:#f1f5f9}
+.user-role{font-size:11px;color:#64748b}
+
+/* ── MAIN LAYOUT ── */
+.main{margin-left:240px;flex:1;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid #1e293b;background:#0f172a}
+.topbar-left{font-size:12px;color:#475569}
+.topbar-left span{color:#60a5fa}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-btn{width:32px;height:32px;border-radius:8px;background:#1e293b;border:1px solid #334155;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:15px;cursor:pointer}
+.content{padding:28px}
+
+/* ── CARDS & SURFACE ── */
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px}
+.card-sm{padding:16px}
+.card-title{font-size:11px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px}
+
+/* ── STAT CARDS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#3b82f6,#1d4ed8)}
+.stat-icon{width:36px;height:36px;border-radius:8px;background:rgba(59,130,246,.15);display:flex;align-items:center;justify-content:center;color:#3b82f6;font-size:18px;margin-bottom:12px}
+.stat-val{font-size:26px;font-weight:600;color:#f1f5f9;margin-bottom:2px}
+.stat-label{font-size:11px;color:#64748b;margin-bottom:4px}
+.stat-delta{font-size:11px}
+.delta-up{color:#22c55e}.delta-down{color:#ef4444}.delta-info{color:#3b82f6}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-blue{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+.badge-green{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.25)}
+.badge-red{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.badge-amber{background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.25)}
+
+/* ── MISC ── */
+.divider{height:1px;background:#1e293b;margin:16px 0}
+.text-muted{color:#64748b;font-size:13px}
+.text-primary{color:#f1f5f9}
+@media(max-width:900px){.sidebar{display:none}.main{margin-left:0}}
+
+
+/* ── MOBILE BOTTOM NAVBAR ── */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#1e293b;border-top:1px solid #334155;z-index:200;padding:0 0 env(safe-area-inset-bottom)}
+.bottom-nav-inner{display:grid;grid-template-columns:repeat(5,1fr)}
+.bn-item{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 8px;text-decoration:none;color:#64748b;font-size:10px;gap:4px;transition:color .15s}
+.bn-item i{font-size:20px}
+.bn-item.active{color:#3b82f6}
+.bn-item span{font-size:10px;font-weight:500}
+@media(max-width:900px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding-bottom:70px}
+  .bottom-nav{display:block}
+}
+
+
+/* ── GAP FIX ── */
+.main{min-width:0;overflow-x:hidden}
+.content{padding:24px 24px;max-width:100%;overflow-x:hidden}
+.card{overflow:hidden}
+table{table-layout:fixed;width:100%}
+table td,table th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.page-title{font-size:18px;font-weight:500;color:#f1f5f9}
+.page-sub{font-size:13px;color:#64748b;margin-top:2px;margin-bottom:20px}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.sum-box{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:16px;text-align:center}
+.sum-val{font-size:22px;font-weight:600;margin-bottom:3px;color:#f1f5f9}
+.sum-lbl{font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:.05em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.findings{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:18px;margin-bottom:14px}
+.finding-item{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #162032}
+.finding-item:last-child{border-bottom:none}
+.finding-num{width:22px;height:22px;border-radius:50%;background:rgba(59,130,246,.15);color:#60a5fa;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.finding-text{font-size:13px;color:#94a3b8;line-height:1.6;word-break:break-word}
+.finding-text strong{color:#e2e8f0}
+.btn-export{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.25);border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;color:#60a5fa;text-decoration:none}
+.btn-export:hover{background:rgba(59,130,246,.2)}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.search-box{flex:1;min-width:160px;height:36px;padding:0 12px;background:#1e293b;border:1px solid #334155;border-radius:8px;font-size:13px;color:#e2e8f0;outline:none}
+.search-box::placeholder{color:#475569}
+.search-box:focus{border-color:#3b82f6}
+.filter-sel{height:36px;padding:0 10px;background:#1e293b;border:1px solid #334155;border-radius:8px;font-size:13px;color:#e2e8f0;outline:none;max-width:140px}
+.filter-sel:focus{border-color:#3b82f6}
+.tbl-wrap{background:#1e293b;border:1px solid #334155;border-radius:12px;overflow:hidden;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:700px}
+thead th{background:#162032;padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #334155;white-space:nowrap}
+tbody tr{border-bottom:1px solid #162032;transition:background .1s}
+tbody tr:hover{background:#162032}
+tbody td{padding:9px 12px;color:#cbd5e1;white-space:nowrap}
+.pg-row{display:flex;align-items:center;gap:6px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap}
+.pg-btn{padding:5px 10px;background:#1e293b;border:1px solid #334155;border-radius:6px;font-size:12px;color:#64748b;cursor:pointer}
+.pg-btn:hover{border-color:#3b82f6;color:#60a5fa}
+.pg-btn.active{background:#3b82f6;color:#fff;border-color:#3b82f6}
+.pg-info{font-size:12px;color:#475569}
+@media(max-width:900px){
+  .grid2,.grid3,.summary-grid{grid-template-columns:1fr}
+  .content{padding:16px 12px}
+}
+
+</style>
+</head>
+<body><aside class="sidebar"><div class="sidebar-top"><div class="brand"><div class="brand-icon"><i class="ti ti-chart-dots-3"></i></div><div><div class="brand-name">ChurnGuard</div><div class="brand-tag">AI Analytics</div></div></div><nav class="nav-section"><div class="nav-label">Menu Utama</div><a class="nav-item " href="home.html"><i class="ti ti-home"></i> Beranda</a>
+<a class="nav-item " href="index.html"><i class="ti ti-sparkles"></i> Prediksi Churn</a>
+<a class="nav-item " href="dashboard.html"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+<a class="nav-item " href="customers.html"><i class="ti ti-users"></i> Customers</a>
+<a class="nav-item active" href="reports.html"><i class="ti ti-file-analytics"></i> Laporan</a></nav></div><div class="sidebar-bottom"><div class="user-card"><div class="user-avatar">K3</div><div><div class="user-name">Kelompok 3</div><div class="user-role">Data Mining · 2026</div></div></div></div></aside>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">ChurnGuard / <span>Laporan</span></div>
+    <div class="topbar-right"><div class="user-avatar" style="width:32px;height:32px;font-size:11px">K3</div></div>
+  </div>
+  <div class="content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+      <div>
+        <div class="page-title">Laporan</div>
+        <div class="page-sub" style="margin-bottom:0">Ringkasan analisis churn — E-Commerce Dataset</div>
+      </div>
+      <button class="btn-export" onclick="exportCSV()"><i class="ti ti-download"></i> Export CSV</button>
+    </div>
+
+    <div class="summary-grid">
+      <div class="sum-box"><div class="sum-val" style="color:#f1f5f9">5,630</div><div class="sum-lbl">Total Customers</div></div>
+      <div class="sum-box"><div class="sum-val" style="color:#f87171">16.8%</div><div class="sum-lbl">Churn Rate</div></div>
+      <div class="sum-box"><div class="sum-val" style="color:#4ade80">83.2%</div><div class="sum-lbl">Retention Rate</div></div>
+      <div class="sum-box"><div class="sum-val" style="color:#60a5fa">10.2</div><div class="sum-lbl">Avg Tenure (bln)</div></div>
+      <div class="sum-box"><div class="sum-val" style="color:#4ade80">$177.2</div><div class="sum-lbl">Avg Cashback</div></div>
+      <div class="sum-box"><div class="sum-val" style="color:#fbbf24">28.5%</div><div class="sum-lbl">Complain Rate</div></div>
+    </div>
+
+    <div class="findings">
+      <div class="card-title">Key Findings</div>
+      <div class="finding-item"><div class="finding-num">1</div><div class="finding-text"><strong>Tenure adalah faktor terpenting (31.7% importance).</strong> Pelanggan 0–3 bulan churn rate 36.2%, jauh di atas rata-rata 16.8%. Pelanggan 25+ bulan tidak ada yang churn.</div></div>
+      <div class="finding-item"><div class="finding-num">2</div><div class="finding-text"><strong>Komplain meningkatkan risiko churn secara signifikan.</strong> 28.5% pelanggan komplain bulan lalu, masuk top 3 feature importance (8.8%).</div></div>
+      <div class="finding-item"><div class="finding-num">3</div><div class="finding-text"><strong>City Tier 3 punya churn rate tertinggi (21.4%)</strong> vs Tier 1 (14.5%). Kemungkinan karena logistik lebih lambat di kota kecil.</div></div>
+      <div class="finding-item"><div class="finding-num">4</div><div class="finding-text"><strong>Satisfaction score 5 justru churn 23.8%</strong> — tertinggi dari semua skor. Anomali yang perlu investigasi lebih lanjut.</div></div>
+      <div class="finding-item"><div class="finding-num">5</div><div class="finding-text"><strong>Model Random Forest akurasi 95%</strong> dengan 10 trees pada 5,630 data. Top features: Tenure, Cashback, Complain, Days Since Last Order, Number of Address.</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><div class="card-title">Churn by Product Category</div>
+        <div class="tbl-wrap"><table><thead><tr><th>Kategori</th><th>Total</th><th>Churn</th><th>Rate</th></tr></thead>
+        <tbody><tr><td style="font-weight:500;color:#e2e8f0">Fashion</td><td>826</td><td>128</td><td style="color:#fbbf24;font-weight:500">15.5%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">Grocery</td><td>410</td><td>20</td><td style="color:#4ade80;font-weight:500">4.9%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">Laptop & Accessory</td><td>2,050</td><td>210</td><td style="color:#4ade80;font-weight:500">10.2%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">Mobile</td><td>2,080</td><td>570</td><td style="color:#f87171;font-weight:500">27.4%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">Others</td><td>264</td><td>20</td><td style="color:#4ade80;font-weight:500">7.6%</td></tr></tbody></table></div>
+      </div>
+      <div class="card"><div class="card-title">Churn by Payment Method</div>
+        <div class="tbl-wrap"><table><thead><tr><th>Metode</th><th>Total</th><th>Churn</th><th>Rate</th></tr></thead>
+        <tbody><tr><td style="font-weight:500;color:#e2e8f0">Cash on Delivery</td><td>514</td><td>128</td><td style="color:#f87171;font-weight:500">24.9%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">Credit Card</td><td>1,774</td><td>252</td><td style="color:#4ade80;font-weight:500">14.2%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">Debit Card</td><td>2,314</td><td>356</td><td style="color:#fbbf24;font-weight:500">15.4%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">E wallet</td><td>614</td><td>140</td><td style="color:#f87171;font-weight:500">22.8%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">UPI</td><td>414</td><td>72</td><td style="color:#fbbf24;font-weight:500">17.4%</td></tr></tbody></table></div>
+      </div>
+      <div class="card"><div class="card-title">Churn by Tenure Bucket</div>
+        <div class="tbl-wrap"><table><thead><tr><th>Tenure</th><th>Total</th><th>Churn</th><th>Rate</th></tr></thead>
+        <tbody><tr><td style="font-weight:500;color:#e2e8f0">0–3 bulan</td><td>1,052</td><td>381</td><td style="color:#f87171;font-weight:500">36.2%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">4–6 bulan</td><td>590</td><td>44</td><td style="color:#4ade80;font-weight:500">7.5%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">7–12 bulan</td><td>1,320</td><td>75</td><td style="color:#4ade80;font-weight:500">5.7%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">13–24 bulan</td><td>1,467</td><td>95</td><td style="color:#4ade80;font-weight:500">6.5%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">25+ bulan</td><td>429</td><td>0</td><td style="color:#4ade80;font-weight:500">0.0%</td></tr></tbody></table></div>
+      </div>
+      <div class="card"><div class="card-title">Churn by Marital Status</div>
+        <div class="tbl-wrap"><table><thead><tr><th>Status</th><th>Total</th><th>Churn</th><th>Rate</th></tr></thead>
+        <tbody><tr><td style="font-weight:500;color:#e2e8f0">Divorced</td><td>848</td><td>124</td><td style="color:#4ade80;font-weight:500">14.6%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">Married</td><td>2,986</td><td>344</td><td style="color:#4ade80;font-weight:500">11.5%</td></tr><tr><td style="font-weight:500;color:#e2e8f0">Single</td><td>1,796</td><td>480</td><td style="color:#f87171;font-weight:500">26.7%</td></tr></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-title">Churn Rate by Satisfaction Score</div>
+      <canvas id="satChart" height="80"></canvas>
+    </div>
+  </div>
+</div>
+<nav class="bottom-nav"><div class="bottom-nav-inner"><a class="bn-item " href="home.html"><i class="ti ti-home"></i><span>Beranda</span></a><a class="bn-item " href="index.html"><i class="ti ti-sparkles"></i><span>Prediksi</span></a><a class="bn-item " href="dashboard.html"><i class="ti ti-layout-dashboard"></i><span>Dashboard</span></a><a class="bn-item " href="customers.html"><i class="ti ti-users"></i><span>Customers</span></a><a class="bn-item active" href="reports.html"><i class="ti ti-file-analytics"></i><span>Laporan</span></a></div></nav>
+<script>
+
+new Chart(document.getElementById('satChart'), {
+  type: 'line',
+  data: {
+    labels: [1, 2, 3, 4, 5],
+    datasets: [{
+      label: 'Churn Rate %',
+      data: [11.5, 12.6, 17.2, 17.1, 23.8],
+      borderColor: '#3b82f6',
+      backgroundColor: 'rgba(59,130,246,0.1)',
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: '#2563eb',
+      pointRadius: 5
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { callback: v => v+'%', color:'#64748b' } },
+      x: { grid: {color:'#1e293b', display:true}, title: { display: true, text: 'Satisfaction Score', color:'#64748b' } }
+    }
+  }
+});
+
+function exportCSV() {
+  const rows = [
+    ['Segment','Total','Churned','Churn Rate'],
+    ...[["Fashion", 826, 128, 15.5], ["Grocery", 410, 20, 4.9], ["Laptop & Accessory", 2050, 210, 10.2], ["Mobile", 2080, 570, 27.4], ["Others", 264, 20, 7.6]],
+  ];
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'churnguard_report.csv';
+  a.click();
+}
+
+</script>
+</body></html>

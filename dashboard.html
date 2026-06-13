@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChurnGuard — Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex}
+
+/* ── SIDEBAR ── */
+.sidebar{width:240px;min-height:100vh;background:#1e293b;border-right:1px solid #334155;display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100}
+.sidebar-top{flex:1;padding:20px 14px}
+.sidebar-bottom{padding:14px;border-top:1px solid #334155}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:28px;padding:4px 0}
+.brand-icon{width:36px;height:36px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+.brand-name{font-size:15px;font-weight:600;color:#f1f5f9}
+.brand-tag{font-size:10px;color:#3b82f6;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.nav-section{margin-bottom:20px}
+.nav-label{font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px;padding:0 8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13px;color:#94a3b8;text-decoration:none;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:#334155;color:#e2e8f0}
+.nav-item.active{background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(29,78,216,.15));color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+.nav-item i{font-size:16px;width:18px}
+.user-card{display:flex;align-items:center;gap:10px}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:500;color:#f1f5f9}
+.user-role{font-size:11px;color:#64748b}
+
+/* ── MAIN LAYOUT ── */
+.main{margin-left:240px;flex:1;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid #1e293b;background:#0f172a}
+.topbar-left{font-size:12px;color:#475569}
+.topbar-left span{color:#60a5fa}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-btn{width:32px;height:32px;border-radius:8px;background:#1e293b;border:1px solid #334155;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:15px;cursor:pointer}
+.content{padding:28px}
+
+/* ── CARDS & SURFACE ── */
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px}
+.card-sm{padding:16px}
+.card-title{font-size:11px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px}
+
+/* ── STAT CARDS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#3b82f6,#1d4ed8)}
+.stat-icon{width:36px;height:36px;border-radius:8px;background:rgba(59,130,246,.15);display:flex;align-items:center;justify-content:center;color:#3b82f6;font-size:18px;margin-bottom:12px}
+.stat-val{font-size:26px;font-weight:600;color:#f1f5f9;margin-bottom:2px}
+.stat-label{font-size:11px;color:#64748b;margin-bottom:4px}
+.stat-delta{font-size:11px}
+.delta-up{color:#22c55e}.delta-down{color:#ef4444}.delta-info{color:#3b82f6}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-blue{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+.badge-green{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.25)}
+.badge-red{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.badge-amber{background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.25)}
+
+/* ── MISC ── */
+.divider{height:1px;background:#1e293b;margin:16px 0}
+.text-muted{color:#64748b;font-size:13px}
+.text-primary{color:#f1f5f9}
+@media(max-width:900px){.sidebar{display:none}.main{margin-left:0}}
+
+
+/* ── MOBILE BOTTOM NAVBAR ── */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#1e293b;border-top:1px solid #334155;z-index:200;padding:0 0 env(safe-area-inset-bottom)}
+.bottom-nav-inner{display:grid;grid-template-columns:repeat(5,1fr)}
+.bn-item{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 8px;text-decoration:none;color:#64748b;font-size:10px;gap:4px;transition:color .15s}
+.bn-item i{font-size:20px}
+.bn-item.active{color:#3b82f6}
+.bn-item span{font-size:10px;font-weight:500}
+@media(max-width:900px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding-bottom:70px}
+  .bottom-nav{display:block}
+}
+
+
+.main{min-width:0;overflow-x:hidden}
+.content{padding:24px;max-width:100%;overflow-x:hidden}
+.page-title{font-size:18px;font-weight:500;color:#f1f5f9}
+.page-sub{font-size:13px;color:#64748b;margin-top:2px;margin-bottom:20px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.insight{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:8px;padding:10px 12px;font-size:12px;color:#93c5fd;line-height:1.6;margin-top:12px}
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){
+  .content{padding:16px 12px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+</style>
+</head>
+<body>
+<aside class="sidebar"><div class="sidebar-top"><div class="brand"><div class="brand-icon"><i class="ti ti-chart-dots-3"></i></div><div><div class="brand-name">ChurnGuard</div><div class="brand-tag">AI Analytics</div></div></div><nav class="nav-section"><div class="nav-label">Menu Utama</div><a class="nav-item " href="home.html"><i class="ti ti-home"></i> Beranda</a>
+<a class="nav-item " href="index.html"><i class="ti ti-sparkles"></i> Prediksi Churn</a>
+<a class="nav-item active" href="dashboard.html"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+<a class="nav-item " href="customers.html"><i class="ti ti-users"></i> Customers</a>
+<a class="nav-item " href="reports.html"><i class="ti ti-file-analytics"></i> Laporan</a></nav></div><div class="sidebar-bottom"><div class="user-card"><div class="user-avatar">K3</div><div><div class="user-name">Kelompok 3</div><div class="user-role">Data Mining · 2026</div></div></div></div></aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">ChurnGuard / <span>Dashboard</span></div>
+    <div class="topbar-right"><div class="user-avatar" style="width:32px;height:32px;font-size:11px">K3</div></div>
+  </div>
+  <div class="content">
+
+    <div style="margin-bottom:20px">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Analisis churn dari 5,630 pelanggan e-commerce</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon"><i class="ti ti-users"></i></div><div class="stat-val">5,630</div><div class="stat-label">Total Customers</div><div class="stat-delta delta-info">Dataset E-Commerce</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,.15);color:#ef4444"><i class="ti ti-user-minus"></i></div><div class="stat-val" style="color:#ef4444">948</div><div class="stat-label">Churned</div><div class="stat-delta delta-down">Churn rate 16.8%</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(34,197,94,.15);color:#22c55e"><i class="ti ti-user-check"></i></div><div class="stat-val" style="color:#22c55e">4,682</div><div class="stat-label">Retained</div><div class="stat-delta delta-up">83.2% retained</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,.15);color:#f59e0b"><i class="ti ti-clock"></i></div><div class="stat-val">10.2</div><div class="stat-label">Avg Tenure (bulan)</div><div class="stat-delta delta-info">Rata-rata pelanggan</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(20,184,166,.15);color:#14b8a6"><i class="ti ti-cash"></i></div><div class="stat-val">$177.2</div><div class="stat-label">Avg Cashback</div><div class="stat-delta delta-info">Per pelanggan</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(168,85,247,.15);color:#a855f7"><i class="ti ti-star"></i></div><div class="stat-val">3.07</div><div class="stat-label">Avg Satisfaction</div><div class="stat-delta delta-info">Skala 1–5</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,.15);color:#ef4444"><i class="ti ti-message-report"></i></div><div class="stat-val">28.5%</div><div class="stat-label">Complain Rate</div><div class="stat-delta delta-down">Ada komplain bln lalu</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(34,197,94,.15);color:#22c55e"><i class="ti ti-brain"></i></div><div class="stat-val">95.0%</div><div class="stat-label">Model Accuracy</div><div class="stat-delta delta-up">Random Forest</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Churn rate by tenure (bulan)</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">0-3</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:100%;background:#3b82f6;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">36.2%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">4-6</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:21%;background:#3b82f6;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">7.5%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">7-12</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:16%;background:#3b82f6;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">5.7%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">13-24</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:18%;background:#3b82f6;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">6.5%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">25+</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:0%;background:#3b82f6;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">0.0%</span>
+        </div>
+        <div class="insight"><i class="ti ti-info-circle"></i> Pelanggan 0–3 bulan churn rate tertinggi. Pelanggan 25+ bulan hampir tidak ada yang churn.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Churn rate by satisfaction score</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">1</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:48%;background:#a855f7;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">11.5%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">2</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:53%;background:#a855f7;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">12.6%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">3</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:72%;background:#a855f7;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">17.2%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">4</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:72%;background:#a855f7;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">17.1%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">5</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:100%;background:#a855f7;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">23.8%</span>
+        </div>
+        <div class="insight"><i class="ti ti-info-circle"></i> Anomali: satisfaction 5 justru churn rate tertinggi. Pelanggan aktif lebih mudah berpindah ke kompetitor.</div>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="card"><div class="card-title">By city tier</div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">1</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:68%;background:#14b8a6;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">14.5%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">2</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:93%;background:#14b8a6;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">19.8%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">3</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:100%;background:#14b8a6;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">21.4%</span>
+        </div></div>
+      <div class="card"><div class="card-title">By product category</div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Fashion</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:57%;background:#f59e0b;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">15.5%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Grocery</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:18%;background:#f59e0b;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">4.9%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Laptop & Accessory</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:37%;background:#f59e0b;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">10.2%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Mobile</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:100%;background:#f59e0b;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">27.4%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Others</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:28%;background:#f59e0b;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">7.6%</span>
+        </div></div>
+      <div class="card"><div class="card-title">By payment method</div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Cash on Delivery</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:100%;background:#22c55e;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">24.9%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Credit Card</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:57%;background:#22c55e;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">14.2%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Debit Card</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:62%;background:#22c55e;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">15.4%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">E wallet</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:92%;background:#22c55e;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">22.8%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">UPI</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:70%;background:#22c55e;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">17.4%</span>
+        </div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Distribusi churn vs retained</div>
+        <canvas id="donutChart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">By marital status</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Divorced</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:55%;background:#ef4444;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">14.6%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Married</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:43%;background:#ef4444;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">11.5%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Single</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:100%;background:#ef4444;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">26.7%</span>
+        </div>
+        <div style="margin-top:14px">
+          <div class="card-title">By gender</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Female</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:88%;background:#ec4899;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">15.5%</span>
+        </div><div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="min-width:110px;font-size:12px;color:#94a3b8;flex-shrink:0">Male</span>
+          <div style="flex:1;background:#0f172a;border-radius:3px;height:7px;min-width:0">
+            <div style="width:100%;background:#ec4899;border-radius:3px;height:7px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:12px;font-weight:500;color:#e2e8f0;flex-shrink:0">17.7%</span>
+        </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<nav class="bottom-nav"><div class="bottom-nav-inner"><a class="bn-item " href="home.html"><i class="ti ti-home"></i><span>Beranda</span></a><a class="bn-item " href="index.html"><i class="ti ti-sparkles"></i><span>Prediksi</span></a><a class="bn-item active" href="dashboard.html"><i class="ti ti-layout-dashboard"></i><span>Dashboard</span></a><a class="bn-item " href="customers.html"><i class="ti ti-users"></i><span>Customers</span></a><a class="bn-item " href="reports.html"><i class="ti ti-file-analytics"></i><span>Laporan</span></a></div></nav>
+
+<script>
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Retained (4,682)', 'Churned (948)'],
+    datasets: [{ data: [4682, 948], backgroundColor: ['#22c55e','#ef4444'], borderWidth: 0, hoverOffset: 4 }]
+  },
+  options: {
+    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 12 }, padding: 16 } } },
+    cutout: '68%'
+  }
+});
+</script>
+</body>
+</html>

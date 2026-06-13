@@ -1,0 +1,5911 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChurnGuard — Prediksi Churn</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex}
+
+/* ── SIDEBAR ── */
+.sidebar{width:240px;min-height:100vh;background:#1e293b;border-right:1px solid #334155;display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100}
+.sidebar-top{flex:1;padding:20px 14px}
+.sidebar-bottom{padding:14px;border-top:1px solid #334155}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:28px;padding:4px 0}
+.brand-icon{width:36px;height:36px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+.brand-name{font-size:15px;font-weight:600;color:#f1f5f9}
+.brand-tag{font-size:10px;color:#3b82f6;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.nav-section{margin-bottom:20px}
+.nav-label{font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px;padding:0 8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13px;color:#94a3b8;text-decoration:none;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:#334155;color:#e2e8f0}
+.nav-item.active{background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(29,78,216,.15));color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+.nav-item i{font-size:16px;width:18px}
+.user-card{display:flex;align-items:center;gap:10px}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:500;color:#f1f5f9}
+.user-role{font-size:11px;color:#64748b}
+
+/* ── MAIN LAYOUT ── */
+.main{margin-left:240px;flex:1;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid #1e293b;background:#0f172a}
+.topbar-left{font-size:12px;color:#475569}
+.topbar-left span{color:#60a5fa}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-btn{width:32px;height:32px;border-radius:8px;background:#1e293b;border:1px solid #334155;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:15px;cursor:pointer}
+.content{padding:28px}
+
+/* ── CARDS & SURFACE ── */
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px}
+.card-sm{padding:16px}
+.card-title{font-size:11px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px}
+
+/* ── STAT CARDS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#3b82f6,#1d4ed8)}
+.stat-icon{width:36px;height:36px;border-radius:8px;background:rgba(59,130,246,.15);display:flex;align-items:center;justify-content:center;color:#3b82f6;font-size:18px;margin-bottom:12px}
+.stat-val{font-size:26px;font-weight:600;color:#f1f5f9;margin-bottom:2px}
+.stat-label{font-size:11px;color:#64748b;margin-bottom:4px}
+.stat-delta{font-size:11px}
+.delta-up{color:#22c55e}.delta-down{color:#ef4444}.delta-info{color:#3b82f6}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-blue{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+.badge-green{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.25)}
+.badge-red{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.badge-amber{background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.25)}
+
+/* ── MISC ── */
+.divider{height:1px;background:#1e293b;margin:16px 0}
+.text-muted{color:#64748b;font-size:13px}
+.text-primary{color:#f1f5f9}
+@media(max-width:900px){.sidebar{display:none}.main{margin-left:0}}
+
+
+/* ── MOBILE BOTTOM NAVBAR ── */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#1e293b;border-top:1px solid #334155;z-index:200;padding:0 0 env(safe-area-inset-bottom)}
+.bottom-nav-inner{display:grid;grid-template-columns:repeat(5,1fr)}
+.bn-item{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 8px;text-decoration:none;color:#64748b;font-size:10px;gap:4px;transition:color .15s}
+.bn-item i{font-size:20px}
+.bn-item.active{color:#3b82f6}
+.bn-item span{font-size:10px;font-weight:500}
+@media(max-width:900px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding-bottom:70px}
+  .bottom-nav{display:block}
+}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.content-grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:#64748b;font-weight:500}
+.field input,.field select{height:34px;padding:0 10px;background:#0f172a;border:1px solid #334155;border-radius:7px;font-size:13px;color:#e2e8f0;outline:none}
+.field input:focus,.field select:focus{border-color:#3b82f6}
+.field select option{background:#1e293b}
+.range-row{display:flex;align-items:center;gap:8px}
+.range-row input[type=range]{flex:1;accent-color:#3b82f6}
+.range-val{font-size:12px;font-weight:500;color:#e2e8f0;min-width:32px;text-align:right}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #334155;border-radius:7px;overflow:hidden}
+.seg label{display:flex;align-items:center;justify-content:center;padding:7px 6px;font-size:12px;cursor:pointer;color:#64748b;background:#0f172a;transition:all .15s}
+.seg label:has(input:checked){background:rgba(59,130,246,.15);color:#60a5fa;font-weight:500}
+.seg input{display:none}
+.seg label+label{border-left:1px solid #334155}
+.btn-predict{width:100%;padding:11px;font-size:13px;font-weight:500;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;border:none;cursor:pointer;margin-top:4px;transition:opacity .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-predict:hover{opacity:.85}
+.btn-predict:disabled{opacity:.5;cursor:not-allowed}
+.result-panel{border-radius:8px;padding:16px;background:#162032;border:1px solid #1e293b}
+.result-panel.low{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2)}
+.result-panel.medium{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2)}
+.result-panel.high{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2)}
+.result-pct{font-size:36px;font-weight:600;margin:4px 0 2px}
+.pct-low{color:#4ade80}.pct-medium{color:#fbbf24}.pct-high{color:#f87171}.pct-idle{color:#334155}
+.bar-track{height:6px;background:#1e293b;border-radius:3px;overflow:hidden;margin:10px 0}
+.bar-fill{height:100%;border-radius:3px;transition:width .7s ease}
+.bar-low{background:#22c55e}.bar-medium{background:#f59e0b}.bar-high{background:#ef4444}.bar-idle{background:#334155}
+.divider{height:1px;background:#334155;margin:14px 0}
+.feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.feat-item{background:#0f172a;border-radius:6px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center}
+.feat-name{font-size:11px;color:#475569}
+.feat-val{font-size:12px;font-weight:500;color:#94a3b8}
+.loading{display:none;text-align:center;padding:14px;color:#64748b;font-size:13px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #334155;border-top-color:#3b82f6;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.content-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside class="sidebar"><div class="sidebar-top"><div class="brand"><div class="brand-icon"><i class="ti ti-chart-dots-3"></i></div><div><div class="brand-name">ChurnGuard</div><div class="brand-tag">AI Analytics</div></div></div><nav class="nav-section"><div class="nav-label">Menu Utama</div><a class="nav-item " href="home.html"><i class="ti ti-home"></i> Beranda</a>
+<a class="nav-item active" href="index.html"><i class="ti ti-sparkles"></i> Prediksi Churn</a>
+<a class="nav-item " href="dashboard.html"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+<a class="nav-item " href="customers.html"><i class="ti ti-users"></i> Customers</a>
+<a class="nav-item " href="reports.html"><i class="ti ti-file-analytics"></i> Laporan</a></nav></div><div class="sidebar-bottom"><div class="user-card"><div class="user-avatar">K3</div><div><div class="user-name">Kelompok 3</div><div class="user-role">Data Mining · 2026</div></div></div></div></aside>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">ChurnGuard / <span>Prediksi Churn</span></div>
+    <div class="topbar-right"><div class="user-avatar" style="width:32px;height:32px;font-size:11px">K3</div></div>
+  </div>
+  <div class="content">
+    <div style="margin-bottom:20px">
+      <div style="font-size:18px;font-weight:500;color:#f1f5f9">Prediksi Churn</div>
+      <div style="font-size:13px;color:#64748b;margin-top:2px">Random Forest · 10 trees · Akurasi 95% · Berjalan di browser</div>
+    </div>
+
+    <div class="content-grid">
+      <div class="card">
+        <div class="card-title">Data Pelanggan</div>
+        <div class="form-grid" style="margin-bottom:12px">
+          <div class="field"><label>Tenure (bulan)</label><div class="range-row"><input type="range" min="0" max="61" value="12" id="Tenure" oninput="document.getElementById('t-v').textContent=this.value"><span class="range-val" id="t-v">12</span></div></div>
+          <div class="field"><label>City Tier</label><select id="CityTier"><option value="1">Tier 1 — Kota Besar</option><option value="2" selected>Tier 2 — Kota Sedang</option><option value="3">Tier 3 — Kota Kecil</option></select></div>
+          <div class="field"><label>Gender</label><div class="seg"><label><input type="radio" name="Gender" value="Male" checked><span>Laki-laki</span></label><label><input type="radio" name="Gender" value="Female"><span>Perempuan</span></label></div></div>
+          <div class="field"><label>Status Pernikahan</label><select id="MaritalStatus"><option value="Married">Menikah</option><option value="Single" selected>Lajang</option><option value="Divorced">Cerai</option></select></div>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title">Preferensi Belanja</div>
+        <div class="form-grid" style="margin-bottom:12px">
+          <div class="field"><label>Kategori Produk Favorit</label><select id="PreferedOrderCat"><option value="Laptop & Accessory">Laptop & Aksesori</option><option value="Mobile" selected>Mobile / HP</option><option value="Fashion">Fashion</option><option value="Grocery">Grocery</option><option value="Others">Lainnya</option></select></div>
+          <div class="field"><label>Metode Pembayaran</label><select id="PreferredPaymentMode"><option value="Debit Card">Debit Card</option><option value="Credit Card">Credit Card</option><option value="UPI">UPI</option><option value="E wallet" selected>E-Wallet</option><option value="Cash on Delivery">COD</option></select></div>
+          <div class="field"><label>Login Device</label><div class="seg"><label><input type="radio" name="PLD" value="Phone" checked><span>Phone</span></label><label><input type="radio" name="PLD" value="Computer"><span>Komputer</span></label></div></div>
+          <div class="field"><label>Jarak Gudang (km)</label><div class="range-row"><input type="range" min="5" max="127" value="14" id="WarehouseToHome" oninput="document.getElementById('w-v').textContent=this.value"><span class="range-val" id="w-v">14</span></div></div>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title">Aktivitas & Transaksi</div>
+        <div class="form-grid-3" style="margin-bottom:12px">
+          <div class="field"><label>Jam di App / hari</label><div class="range-row"><input type="range" min="0" max="5" step="0.5" value="3" id="HourSpendOnApp" oninput="document.getElementById('h-v').textContent=parseFloat(this.value).toFixed(1)"><span class="range-val" id="h-v">3.0</span></div></div>
+          <div class="field"><label>Satisfaction (1–5)</label><select id="SatisfactionScore"><option value="5">5 — Sangat Puas</option><option value="4">4 — Puas</option><option value="3" selected>3 — Netral</option><option value="2">2 — Kecewa</option><option value="1">1 — Sangat Kecewa</option></select></div>
+          <div class="field"><label>Ada Komplain?</label><div class="seg"><label><input type="radio" name="Complain" value="1"><span>Ya</span></label><label><input type="radio" name="Complain" value="0" checked><span>Tidak</span></label></div></div>
+          <div class="field"><label>Jumlah Pesanan</label><div class="range-row"><input type="range" min="1" max="16" value="2" id="OrderCount" oninput="document.getElementById('oc-v').textContent=this.value"><span class="range-val" id="oc-v">2</span></div></div>
+          <div class="field"><label>Hari Sejak Pesanan Terakhir</label><div class="range-row"><input type="range" min="0" max="46" value="3" id="DaySinceLastOrder" oninput="document.getElementById('ds-v').textContent=this.value"><span class="range-val" id="ds-v">3</span></div></div>
+          <div class="field"><label>Kupon Digunakan</label><div class="range-row"><input type="range" min="0" max="16" value="1" id="CouponUsed" oninput="document.getElementById('cu-v').textContent=this.value"><span class="range-val" id="cu-v">1</span></div></div>
+          <div class="field"><label>Jumlah Alamat</label><div class="range-row"><input type="range" min="1" max="22" value="3" id="NumberOfAddress" oninput="document.getElementById('na-v').textContent=this.value"><span class="range-val" id="na-v">3</span></div></div>
+          <div class="field"><label>Perangkat Terdaftar</label><div class="range-row"><input type="range" min="1" max="6" value="3" id="NumberOfDeviceRegistered" oninput="document.getElementById('nd-v').textContent=this.value"><span class="range-val" id="nd-v">3</span></div></div>
+          <div class="field"><label>Cashback ($)</label><div class="range-row"><input type="range" min="0" max="325" value="177" id="CashbackAmount" oninput="document.getElementById('cb-v').textContent=this.value"><span class="range-val" id="cb-v">177</span></div></div>
+        </div>
+        <div class="field" style="margin-bottom:16px"><label>Kenaikan Nilai Transaksi (%)</label><div class="range-row"><input type="range" min="11" max="26" value="15" id="OrderAmountHikeFromlastYear" oninput="document.getElementById('oah-v').textContent=this.value+'%'"><span class="range-val" id="oah-v">15%</span></div></div>
+        <button class="btn-predict" id="btn-predict" onclick="doPredict()"><i class="ti ti-sparkles"></i> Prediksi Churn</button>
+        <div class="loading" id="loading"><span class="spinner"></span> Menghitung...</div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">Hasil Prediksi</div>
+          <div class="result-panel" id="result-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span style="font-size:11px;color:#64748b">Churn Probability</span>
+              <span class="badge" id="risk-badge" style="color:#334155;font-size:11px">Belum diprediksi</span>
+            </div>
+            <div id="result-pct" class="result-pct pct-idle">—</div>
+            <div class="bar-track"><div class="bar-fill bar-idle" id="bar-fill" style="width:0%"></div></div>
+            <div style="font-size:12px;color:#475569;line-height:1.65" id="result-advice">Isi form lalu klik tombol Prediksi Churn.</div>
+          </div>
+          <div id="feat-section" style="display:none;margin-top:14px">
+            <div class="divider"></div>
+            <div class="card-title">Snapshot Fitur Kunci</div>
+            <div class="feat-grid" id="feat-grid"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="card-title">Feature Importance</div>
+          <div style="font-size:12px;line-height:2.1">
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e293b"><span style="color:#94a3b8"><i class="ti ti-chart-bar" style="color:#3b82f6;margin-right:6px"></i>Tenure</span><span style="color:#e2e8f0;font-weight:500">31.7%</span></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e293b"><span style="color:#94a3b8"><i class="ti ti-cash" style="color:#22c55e;margin-right:6px"></i>Cashback Amount</span><span style="color:#e2e8f0;font-weight:500">10.1%</span></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e293b"><span style="color:#94a3b8"><i class="ti ti-message-report" style="color:#ef4444;margin-right:6px"></i>Complain</span><span style="color:#e2e8f0;font-weight:500">8.8%</span></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e293b"><span style="color:#94a3b8"><i class="ti ti-calendar" style="color:#f59e0b;margin-right:6px"></i>Days Since Last Order</span><span style="color:#e2e8f0;font-weight:500">5.8%</span></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0"><span style="color:#94a3b8"><i class="ti ti-home" style="color:#a855f7;margin-right:6px"></i>Number of Address</span><span style="color:#e2e8f0;font-weight:500">5.3%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<nav class="bottom-nav"><div class="bottom-nav-inner"><a class="bn-item " href="home.html"><i class="ti ti-home"></i><span>Beranda</span></a><a class="bn-item active" href="index.html"><i class="ti ti-sparkles"></i><span>Prediksi</span></a><a class="bn-item " href="dashboard.html"><i class="ti ti-layout-dashboard"></i><span>Dashboard</span></a><a class="bn-item " href="customers.html"><i class="ti ti-users"></i><span>Customers</span></a><a class="bn-item " href="reports.html"><i class="ti ti-file-analytics"></i><span>Laporan</span></a></div></nav>
+
+<script>
+function t0(f){
+    if(f['DaySinceLastOrder']<=1.5){
+      if(f['Complain']<=0.5){
+        if(f['Tenure']<=1.5){
+          if(f['WarehouseToHome']<=18.5){
+            if(f['Gender_enc']<=0.5){
+              if(f['NumberOfDeviceRegistered']<=4.5){
+                if(f['HourSpendOnApp']<=3.5){
+                  if(f['MaritalStatus_enc']<=0.5){
+                    return 0.6;
+                  }else{
+                    return 0.2381;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['CouponUsed']<=1.5){
+                  if(f['DaySinceLastOrder']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.625;
+                  }
+                }else{
+                  if(f['CityTier']<=2.0){
+                    return 0.8333;
+                  }else{
+                    return 0.2222;
+                  }
+                }
+              }
+            }else{
+              if(f['NumberOfDeviceRegistered']<=2.0){
+                return 0.0;
+              }else{
+                if(f['NumberOfAddress']<=1.5){
+                  return 0.0;
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=16.5){
+                    return 0.7556;
+                  }else{
+                    return 0.4359;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['CashbackAmount']<=150.35){
+              if(f['PreferredPaymentMode_enc']<=3.0){
+                if(f['NumberOfDeviceRegistered']<=2.5){
+                  return 1.0;
+                }else{
+                  if(f['DaySinceLastOrder']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.5455;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=20.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['CouponUsed']<=1.5){
+                return 1.0;
+              }else{
+                if(f['SatisfactionScore']<=1.5){
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['OrderCount']<=1.5){
+            if(f['SatisfactionScore']<=4.5){
+              if(f['NumberOfDeviceRegistered']<=4.5){
+                if(f['CashbackAmount']<=114.515){
+                  if(f['OrderAmountHikeFromlastYear']<=13.5){
+                    return 0.5;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['Tenure']<=19.5){
+                    return 0.0131;
+                  }else{
+                    return 0.125;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=12.5){
+                  if(f['SatisfactionScore']<=2.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['PreferredLoginDevice_enc']<=0.5){
+                if(f['OrderAmountHikeFromlastYear']<=13.0){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['CashbackAmount']<=117.41){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['PreferredPaymentMode_enc']<=0.5){
+              if(f['NumberOfAddress']<=4.0){
+                return 0.0;
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=17.5){
+                  return 1.0;
+                }else{
+                  if(f['MaritalStatus_enc']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['HourSpendOnApp']<=3.5){
+                return 0.0;
+              }else{
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.0;
+                  }else{
+                    return 0.75;
+                  }
+                }else{
+                  if(f['NumberOfAddress']<=3.5){
+                    return 0.0833;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }else{
+        if(f['HourSpendOnApp']<=3.5){
+          if(f['CashbackAmount']<=160.165){
+            if(f['CashbackAmount']<=125.37){
+              if(f['OrderAmountHikeFromlastYear']<=18.5){
+                if(f['WarehouseToHome']<=8.5){
+                  if(f['OrderAmountHikeFromlastYear']<=11.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['MaritalStatus_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['WarehouseToHome']<=9.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['WarehouseToHome']<=27.5){
+                if(f['SatisfactionScore']<=4.5){
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.4179;
+                  }else{
+                    return 0.7857;
+                  }
+                }else{
+                  if(f['NumberOfAddress']<=4.5){
+                    return 0.9286;
+                  }else{
+                    return 0.4286;
+                  }
+                }
+              }else{
+                if(f['Gender_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            if(f['WarehouseToHome']<=27.5){
+              if(f['MaritalStatus_enc']<=1.5){
+                if(f['OrderAmountHikeFromlastYear']<=18.5){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=173.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=1.5){
+                  return 1.0;
+                }else{
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['OrderAmountHikeFromlastYear']<=16.5){
+                if(f['OrderAmountHikeFromlastYear']<=11.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }
+        }else{
+          if(f['PreferredPaymentMode_enc']<=3.5){
+            if(f['Tenure']<=13.0){
+              if(f['OrderAmountHikeFromlastYear']<=14.5){
+                if(f['CouponUsed']<=1.5){
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              return 0.0;
+            }
+          }else{
+            return 0.0;
+          }
+        }
+      }
+    }else{
+      if(f['CashbackAmount']<=149.835){
+        if(f['MaritalStatus_enc']<=1.5){
+          if(f['Complain']<=0.5){
+            if(f['OrderAmountHikeFromlastYear']<=12.5){
+              if(f['PreferredPaymentMode_enc']<=3.5){
+                if(f['OrderCount']<=8.5){
+                  if(f['WarehouseToHome']<=14.5){
+                    return 0.119;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=1.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['CityTier']<=1.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=148.52){
+                if(f['NumberOfAddress']<=3.5){
+                  if(f['OrderCount']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 0.0067;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.0165;
+                  }else{
+                    return 0.1071;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=148.675){
+                  if(f['OrderCount']<=5.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['NumberOfAddress']<=9.5){
+              if(f['Tenure']<=1.5){
+                if(f['HourSpendOnApp']<=3.5){
+                  if(f['OrderCount']<=1.5){
+                    return 0.2083;
+                  }else{
+                    return 0.7812;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['WarehouseToHome']<=9.5){
+                  if(f['OrderCount']<=1.5){
+                    return 0.6364;
+                  }else{
+                    return 0.1818;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=11.5){
+                    return 0.4545;
+                  }else{
+                    return 0.1383;
+                  }
+                }
+              }
+            }else{
+              return 1.0;
+            }
+          }
+        }else{
+          if(f['SatisfactionScore']<=2.5){
+            if(f['OrderAmountHikeFromlastYear']<=23.5){
+              if(f['OrderCount']<=6.5){
+                if(f['Gender_enc']<=0.5){
+                  if(f['Complain']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.1538;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['WarehouseToHome']<=7.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=145.61){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['Tenure']<=1.5){
+              if(f['OrderAmountHikeFromlastYear']<=12.5){
+                if(f['CashbackAmount']<=146.455){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.8;
+                  }else{
+                    return 0.2069;
+                  }
+                }else{
+                  if(f['CouponUsed']<=2.5){
+                    return 0.6667;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=127.715){
+                  return 1.0;
+                }else{
+                  if(f['Complain']<=0.5){
+                    return 0.54;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=120.6){
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  return 1.0;
+                }else{
+                  if(f['SatisfactionScore']<=3.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['CityTier']<=2.5){
+                  if(f['CashbackAmount']<=129.87){
+                    return 0.1639;
+                  }else{
+                    return 0.0581;
+                  }
+                }else{
+                  if(f['Gender_enc']<=0.5){
+                    return 0.5833;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }else{
+        if(f['CouponUsed']<=2.5){
+          if(f['NumberOfDeviceRegistered']<=5.5){
+            if(f['Complain']<=0.5){
+              if(f['CashbackAmount']<=229.51){
+                if(f['NumberOfDeviceRegistered']<=3.5){
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0972;
+                  }else{
+                    return 0.0296;
+                  }
+                }else{
+                  if(f['Tenure']<=1.5){
+                    return 0.3467;
+                  }else{
+                    return 0.0472;
+                  }
+                }
+              }else{
+                if(f['OrderCount']<=15.5){
+                  if(f['Tenure']<=4.5){
+                    return 0.0769;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=14.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['Tenure']<=1.5){
+                if(f['WarehouseToHome']<=18.5){
+                  if(f['CashbackAmount']<=162.45){
+                    return 0.6389;
+                  }else{
+                    return 0.2115;
+                  }
+                }else{
+                  if(f['PreferedOrderCat_enc']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.4545;
+                  }
+                }
+              }else{
+                if(f['MaritalStatus_enc']<=1.5){
+                  if(f['CashbackAmount']<=322.8){
+                    return 0.0122;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['Tenure']<=8.5){
+                    return 0.4565;
+                  }else{
+                    return 0.0991;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['PreferredLoginDevice_enc']<=0.5){
+              if(f['Tenure']<=2.0){
+                if(f['HourSpendOnApp']<=3.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['CashbackAmount']<=225.875){
+                  return 0.0;
+                }else{
+                  if(f['Tenure']<=19.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['DaySinceLastOrder']<=10.0){
+                if(f['CashbackAmount']<=179.61){
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.7;
+                  }else{
+                    return 0.1111;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['MaritalStatus_enc']<=1.5){
+            if(f['NumberOfAddress']<=6.5){
+              if(f['OrderAmountHikeFromlastYear']<=16.5){
+                if(f['OrderAmountHikeFromlastYear']<=15.5){
+                  if(f['WarehouseToHome']<=27.5){
+                    return 0.0812;
+                  }else{
+                    return 0.2581;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=8.0){
+                    return 0.0;
+                  }else{
+                    return 0.5455;
+                  }
+                }
+              }else{
+                if(f['PreferedOrderCat_enc']<=1.5){
+                  return 0.0;
+                }else{
+                  if(f['MaritalStatus_enc']<=0.5){
+                    return 0.1875;
+                  }else{
+                    return 0.0115;
+                  }
+                }
+              }
+            }else{
+              if(f['Tenure']<=2.5){
+                if(f['PreferredPaymentMode_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['NumberOfAddress']<=7.5){
+                    return 1.0;
+                  }else{
+                    return 0.7778;
+                  }
+                }
+              }else{
+                if(f['OrderCount']<=6.5){
+                  if(f['NumberOfDeviceRegistered']<=5.5){
+                    return 0.2258;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['Tenure']<=5.5){
+              if(f['Tenure']<=2.0){
+                if(f['PreferedOrderCat_enc']<=2.5){
+                  return 1.0;
+                }else{
+                  if(f['CashbackAmount']<=151.82){
+                    return 0.0;
+                  }else{
+                    return 0.9167;
+                  }
+                }
+              }else{
+                if(f['CouponUsed']<=6.5){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.8;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['Tenure']<=11.0){
+                  if(f['SatisfactionScore']<=1.5){
+                    return 0.5556;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['CouponUsed']<=5.5){
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.05;
+                  }else{
+                    return 0.6;
+                  }
+                }else{
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+}
+function t1(f){
+    if(f['MaritalStatus_enc']<=1.5){
+      if(f['Tenure']<=1.5){
+        if(f['OrderAmountHikeFromlastYear']<=18.5){
+          if(f['CityTier']<=1.5){
+            if(f['NumberOfAddress']<=5.5){
+              if(f['OrderCount']<=4.5){
+                if(f['CashbackAmount']<=124.295){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 1.0;
+                  }else{
+                    return 0.2857;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=17.5){
+                    return 0.1716;
+                  }else{
+                    return 0.625;
+                  }
+                }
+              }else{
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['DaySinceLastOrder']<=8.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['NumberOfDeviceRegistered']<=4.5){
+                  if(f['NumberOfAddress']<=9.5){
+                    return 0.7143;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['SatisfactionScore']<=4.5){
+              if(f['PreferredPaymentMode_enc']<=0.5){
+                return 1.0;
+              }else{
+                if(f['DaySinceLastOrder']<=3.5){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.3182;
+                  }else{
+                    return 0.75;
+                  }
+                }else{
+                  if(f['PreferedOrderCat_enc']<=1.0){
+                    return 1.0;
+                  }else{
+                    return 0.2174;
+                  }
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=0.5){
+                return 0.0;
+              }else{
+                if(f['MaritalStatus_enc']<=0.5){
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 1.0;
+                  }else{
+                    return 0.8333;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['OrderAmountHikeFromlastYear']<=23.5){
+            if(f['SatisfactionScore']<=4.5){
+              if(f['WarehouseToHome']<=13.5){
+                if(f['Complain']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 0.1364;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['PreferedOrderCat_enc']<=1.0){
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=14.5){
+                    return 0.6875;
+                  }else{
+                    return 0.1429;
+                  }
+                }
+              }
+            }else{
+              if(f['PreferedOrderCat_enc']<=2.5){
+                if(f['MaritalStatus_enc']<=0.5){
+                  if(f['CityTier']<=2.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['OrderCount']<=4.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['HourSpendOnApp']<=3.5){
+              if(f['Gender_enc']<=0.5){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }else{
+              return 0.0;
+            }
+          }
+        }
+      }else{
+        if(f['Tenure']<=21.5){
+          if(f['DaySinceLastOrder']<=0.5){
+            if(f['NumberOfDeviceRegistered']<=4.5){
+              if(f['Complain']<=0.5){
+                if(f['WarehouseToHome']<=31.5){
+                  if(f['Tenure']<=9.5){
+                    return 0.0964;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=14.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['SatisfactionScore']<=4.5){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.4706;
+                  }else{
+                    return 0.1622;
+                  }
+                }else{
+                  if(f['NumberOfAddress']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=1.5){
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['NumberOfAddress']<=6.5){
+              if(f['Gender_enc']<=0.5){
+                if(f['PreferedOrderCat_enc']<=3.5){
+                  if(f['CouponUsed']<=5.5){
+                    return 0.0341;
+                  }else{
+                    return 0.1207;
+                  }
+                }else{
+                  if(f['OrderCount']<=4.0){
+                    return 0.0;
+                  }else{
+                    return 0.6875;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=15.5){
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.0487;
+                  }else{
+                    return 0.0071;
+                  }
+                }else{
+                  if(f['CouponUsed']<=7.5){
+                    return 0.0064;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['OrderCount']<=8.5){
+                  if(f['CashbackAmount']<=122.055){
+                    return 0.75;
+                  }else{
+                    return 0.0392;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.2632;
+                  }
+                }
+              }else{
+                if(f['CityTier']<=2.0){
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.1791;
+                  }else{
+                    return 0.68;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }
+        }else{
+          return 0.0;
+        }
+      }
+    }else{
+      if(f['DaySinceLastOrder']<=1.5){
+        if(f['SatisfactionScore']<=3.5){
+          if(f['Tenure']<=1.5){
+            if(f['Complain']<=0.5){
+              if(f['CashbackAmount']<=173.24){
+                if(f['NumberOfDeviceRegistered']<=3.5){
+                  if(f['PreferredPaymentMode_enc']<=3.0){
+                    return 0.6154;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['Tenure']<=0.5){
+                    return 0.2143;
+                  }else{
+                    return 0.6279;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['WarehouseToHome']<=30.5){
+                return 1.0;
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=13.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            if(f['CashbackAmount']<=126.145){
+              if(f['OrderAmountHikeFromlastYear']<=14.5){
+                if(f['CashbackAmount']<=119.745){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.3333;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=27.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['Gender_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['NumberOfAddress']<=10.5){
+                if(f['CashbackAmount']<=154.11){
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.3103;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=7.5){
+                    return 0.08;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['Tenure']<=3.5){
+            if(f['PreferredPaymentMode_enc']<=0.5){
+              return 1.0;
+            }else{
+              if(f['CityTier']<=2.0){
+                if(f['NumberOfAddress']<=2.5){
+                  if(f['WarehouseToHome']<=10.0){
+                    return 0.0;
+                  }else{
+                    return 0.75;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=2.0){
+                    return 0.0;
+                  }else{
+                    return 0.9231;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['DaySinceLastOrder']<=0.5){
+              if(f['PreferedOrderCat_enc']<=2.5){
+                return 0.0;
+              }else{
+                if(f['Complain']<=0.5){
+                  if(f['OrderAmountHikeFromlastYear']<=15.5){
+                    return 0.6;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['Tenure']<=4.5){
+                return 1.0;
+              }else{
+                return 0.0;
+              }
+            }
+          }
+        }
+      }else{
+        if(f['Tenure']<=1.5){
+          if(f['NumberOfAddress']<=3.5){
+            if(f['NumberOfDeviceRegistered']<=4.5){
+              if(f['PreferedOrderCat_enc']<=1.0){
+                if(f['CityTier']<=2.0){
+                  return 1.0;
+                }else{
+                  if(f['CouponUsed']<=3.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['Complain']<=0.5){
+                  if(f['CashbackAmount']<=145.77){
+                    return 0.4167;
+                  }else{
+                    return 0.0968;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=176.01){
+                    return 0.6379;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['OrderAmountHikeFromlastYear']<=12.5){
+                if(f['CashbackAmount']<=176.155){
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.3333;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['WarehouseToHome']<=10.5){
+                  if(f['OrderAmountHikeFromlastYear']<=13.5){
+                    return 0.0;
+                  }else{
+                    return 0.75;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            if(f['NumberOfAddress']<=8.5){
+              if(f['NumberOfAddress']<=4.5){
+                if(f['CashbackAmount']<=152.7){
+                  if(f['Tenure']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['OrderAmountHikeFromlastYear']<=18.5){
+                if(f['CityTier']<=2.0){
+                  if(f['CashbackAmount']<=153.2){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['WarehouseToHome']<=33.5){
+                  if(f['WarehouseToHome']<=23.0){
+                    return 0.1667;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['Complain']<=0.5){
+            if(f['Gender_enc']<=0.5){
+              if(f['WarehouseToHome']<=8.5){
+                if(f['CityTier']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['PreferedOrderCat_enc']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['NumberOfDeviceRegistered']<=5.5){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=181.875){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=120.69){
+                if(f['WarehouseToHome']<=9.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['WarehouseToHome']<=33.5){
+                  if(f['Tenure']<=4.5){
+                    return 0.1475;
+                  }else{
+                    return 0.0441;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=34.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['CityTier']<=2.5){
+              if(f['OrderCount']<=10.5){
+                if(f['PreferedOrderCat_enc']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['SatisfactionScore']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.3846;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['NumberOfAddress']<=5.5){
+                if(f['DaySinceLastOrder']<=13.5){
+                  if(f['OrderAmountHikeFromlastYear']<=22.5){
+                    return 0.2373;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['Tenure']<=8.0){
+                  if(f['NumberOfDeviceRegistered']<=3.5){
+                    return 1.0;
+                  }else{
+                    return 0.8333;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+}
+function t2(f){
+    if(f['MaritalStatus_enc']<=1.5){
+      if(f['CashbackAmount']<=151.865){
+        if(f['Tenure']<=1.5){
+          if(f['DaySinceLastOrder']<=1.5){
+            if(f['PreferredPaymentMode_enc']<=2.5){
+              if(f['OrderAmountHikeFromlastYear']<=15.5){
+                if(f['OrderAmountHikeFromlastYear']<=12.5){
+                  if(f['NumberOfAddress']<=4.5){
+                    return 0.8667;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=145.535){
+                    return 0.0;
+                  }else{
+                    return 0.2727;
+                  }
+                }
+              }else{
+                if(f['CityTier']<=2.0){
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.4;
+                  }else{
+                    return 0.8519;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['PreferedOrderCat_enc']<=2.5){
+                if(f['CashbackAmount']<=145.88){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  return 1.0;
+                }else{
+                  if(f['CashbackAmount']<=143.41){
+                    return 1.0;
+                  }else{
+                    return 0.6667;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['PreferredPaymentMode_enc']<=0.5){
+              if(f['NumberOfAddress']<=8.5){
+                if(f['CashbackAmount']<=141.32){
+                  return 1.0;
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['NumberOfAddress']<=3.5){
+                if(f['NumberOfDeviceRegistered']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['Tenure']<=0.5){
+                    return 0.2787;
+                  }else{
+                    return 0.1264;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=0.5){
+                  if(f['OrderCount']<=1.5){
+                    return 0.3125;
+                  }else{
+                    return 0.8333;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['CashbackAmount']<=124.645){
+            if(f['Complain']<=0.5){
+              if(f['SatisfactionScore']<=4.5){
+                if(f['PreferredPaymentMode_enc']<=0.5){
+                  if(f['WarehouseToHome']<=15.0){
+                    return 0.6429;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=2.5){
+                    return 0.0337;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['WarehouseToHome']<=10.5){
+                  return 0.0;
+                }else{
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.6471;
+                  }
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=123.76){
+                if(f['PreferredPaymentMode_enc']<=3.5){
+                  if(f['WarehouseToHome']<=23.5){
+                    return 0.1892;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['OrderCount']<=1.5){
+              if(f['NumberOfDeviceRegistered']<=4.5){
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0882;
+                  }else{
+                    return 0.0156;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.0263;
+                  }
+                }
+              }else{
+                if(f['NumberOfAddress']<=4.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['SatisfactionScore']<=4.5){
+                  if(f['Tenure']<=3.5){
+                    return 0.0625;
+                  }else{
+                    return 0.009;
+                  }
+                }else{
+                  if(f['NumberOfAddress']<=5.5){
+                    return 0.0;
+                  }else{
+                    return 0.5;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=148.79){
+                  if(f['NumberOfDeviceRegistered']<=2.5){
+                    return 0.2857;
+                  }else{
+                    return 0.037;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.2727;
+                  }else{
+                    return 0.75;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }else{
+        if(f['CashbackAmount']<=231.125){
+          if(f['Complain']<=0.5){
+            if(f['Tenure']<=1.5){
+              if(f['CashbackAmount']<=193.605){
+                if(f['NumberOfAddress']<=4.5){
+                  if(f['CashbackAmount']<=183.965){
+                    return 0.1868;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['CouponUsed']<=2.5){
+                    return 0.6667;
+                  }else{
+                    return 0.2;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=200.255){
+                  if(f['Gender_enc']<=0.5){
+                    return 0.3333;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['OrderCount']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 0.9565;
+                  }
+                }
+              }
+            }else{
+              if(f['OrderCount']<=15.5){
+                if(f['CashbackAmount']<=229.355){
+                  if(f['PreferedOrderCat_enc']<=0.5){
+                    return 0.0714;
+                  }else{
+                    return 0.0175;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=229.92){
+                    return 0.8333;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=19.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['Tenure']<=1.5){
+              if(f['NumberOfAddress']<=3.5){
+                if(f['WarehouseToHome']<=19.5){
+                  if(f['CouponUsed']<=3.5){
+                    return 0.1429;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['OrderCount']<=3.0){
+                    return 0.5;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['PreferedOrderCat_enc']<=2.5){
+                if(f['NumberOfDeviceRegistered']<=3.5){
+                  if(f['OrderAmountHikeFromlastYear']<=12.5){
+                    return 0.025;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['Tenure']<=4.5){
+                    return 0.2222;
+                  }else{
+                    return 0.0445;
+                  }
+                }
+              }else{
+                if(f['WarehouseToHome']<=20.0){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=156.91){
+                    return 1.0;
+                  }else{
+                    return 0.3333;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['WarehouseToHome']<=34.5){
+            if(f['NumberOfAddress']<=5.5){
+              if(f['OrderCount']<=15.5){
+                if(f['CouponUsed']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.0769;
+                  }
+                }
+              }else{
+                if(f['DaySinceLastOrder']<=5.0){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['OrderCount']<=1.5){
+                if(f['Complain']<=0.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=13.5){
+                  if(f['WarehouseToHome']<=20.0){
+                    return 0.0227;
+                  }else{
+                    return 0.4;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['CouponUsed']<=2.5){
+              if(f['Complain']<=0.5){
+                return 0.0;
+              }else{
+                if(f['PreferedOrderCat_enc']<=0.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              return 1.0;
+            }
+          }
+        }
+      }
+    }else{
+      if(f['CashbackAmount']<=140.0){
+        if(f['Tenure']<=2.5){
+          if(f['NumberOfDeviceRegistered']<=3.5){
+            if(f['PreferredPaymentMode_enc']<=0.5){
+              if(f['CashbackAmount']<=134.44){
+                return 1.0;
+              }else{
+                if(f['NumberOfDeviceRegistered']<=2.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['CouponUsed']<=2.5){
+                if(f['DaySinceLastOrder']<=1.5){
+                  if(f['CashbackAmount']<=116.995){
+                    return 1.0;
+                  }else{
+                    return 0.4138;
+                  }
+                }else{
+                  if(f['NumberOfAddress']<=1.5){
+                    return 0.5;
+                  }else{
+                    return 0.1489;
+                  }
+                }
+              }else{
+                if(f['NumberOfAddress']<=1.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            if(f['PreferredLoginDevice_enc']<=0.5){
+              if(f['WarehouseToHome']<=13.0){
+                if(f['WarehouseToHome']<=11.0){
+                  return 1.0;
+                }else{
+                  if(f['Complain']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['CityTier']<=2.5){
+                if(f['OrderAmountHikeFromlastYear']<=17.5){
+                  if(f['OrderAmountHikeFromlastYear']<=16.0){
+                    return 0.7241;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['CouponUsed']<=1.5){
+                  if(f['NumberOfAddress']<=5.5){
+                    return 0.125;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['Complain']<=0.5){
+            if(f['DaySinceLastOrder']<=0.5){
+              if(f['CashbackAmount']<=114.515){
+                if(f['CashbackAmount']<=112.465){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['Gender_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['NumberOfAddress']<=2.5){
+                    return 0.6;
+                  }else{
+                    return 0.2;
+                  }
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=120.73){
+                if(f['WarehouseToHome']<=8.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            if(f['NumberOfAddress']<=1.5){
+              return 0.0;
+            }else{
+              if(f['SatisfactionScore']<=2.0){
+                if(f['DaySinceLastOrder']<=1.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['WarehouseToHome']<=6.5){
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.2;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }
+      }else{
+        if(f['HourSpendOnApp']<=2.5){
+          if(f['PreferedOrderCat_enc']<=1.5){
+            if(f['Tenure']<=3.5){
+              if(f['NumberOfAddress']<=2.5){
+                if(f['NumberOfAddress']<=1.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['SatisfactionScore']<=4.5){
+                if(f['NumberOfDeviceRegistered']<=4.5){
+                  if(f['WarehouseToHome']<=18.5){
+                    return 0.0;
+                  }else{
+                    return 0.0455;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            if(f['OrderCount']<=5.5){
+              if(f['NumberOfDeviceRegistered']<=3.5){
+                if(f['Complain']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['WarehouseToHome']<=17.5){
+                    return 0.0;
+                  }else{
+                    return 0.375;
+                  }
+                }
+              }else{
+                if(f['NumberOfAddress']<=5.5){
+                  if(f['DaySinceLastOrder']<=7.5){
+                    return 0.0;
+                  }else{
+                    return 0.375;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=3.5){
+                    return 0.1818;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['Tenure']<=6.0){
+                return 1.0;
+              }else{
+                if(f['CouponUsed']<=5.5){
+                  if(f['WarehouseToHome']<=8.5){
+                    return 0.6667;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['PreferredPaymentMode_enc']<=2.5){
+            if(f['CashbackAmount']<=185.825){
+              if(f['Complain']<=0.5){
+                if(f['Tenure']<=1.5){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.766;
+                  }else{
+                    return 0.4024;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=20.5){
+                    return 0.0277;
+                  }else{
+                    return 0.2632;
+                  }
+                }
+              }else{
+                if(f['NumberOfDeviceRegistered']<=4.5){
+                  if(f['Tenure']<=5.5){
+                    return 0.5385;
+                  }else{
+                    return 0.102;
+                  }
+                }else{
+                  if(f['OrderCount']<=3.5){
+                    return 0.6207;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['Tenure']<=1.5){
+                if(f['DaySinceLastOrder']<=4.0){
+                  if(f['CouponUsed']<=1.5){
+                    return 1.0;
+                  }else{
+                    return 0.4286;
+                  }
+                }else{
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['CouponUsed']<=3.5){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.011;
+                  }else{
+                    return 0.0833;
+                  }
+                }else{
+                  if(f['OrderCount']<=13.5){
+                    return 0.1163;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['Complain']<=0.5){
+              if(f['CashbackAmount']<=154.035){
+                if(f['DaySinceLastOrder']<=3.5){
+                  if(f['OrderAmountHikeFromlastYear']<=13.5){
+                    return 0.0;
+                  }else{
+                    return 0.875;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=15.5){
+                  if(f['CashbackAmount']<=178.71){
+                    return 0.0476;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=175.415){
+                    return 0.0;
+                  }else{
+                    return 0.8;
+                  }
+                }
+              }
+            }else{
+              if(f['WarehouseToHome']<=11.5){
+                if(f['DaySinceLastOrder']<=8.5){
+                  if(f['DaySinceLastOrder']<=6.0){
+                    return 0.4167;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=21.0){
+                  return 1.0;
+                }else{
+                  if(f['PreferedOrderCat_enc']<=2.5){
+                    return 0.3333;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+}
+function t3(f){
+    if(f['CashbackAmount']<=149.885){
+      if(f['Tenure']<=1.5){
+        if(f['Complain']<=0.5){
+          if(f['NumberOfAddress']<=2.5){
+            if(f['PreferredLoginDevice_enc']<=0.5){
+              if(f['Gender_enc']<=0.5){
+                if(f['NumberOfDeviceRegistered']<=2.0){
+                  return 0.0;
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=18.5){
+                    return 1.0;
+                  }else{
+                    return 0.8;
+                  }
+                }
+              }else{
+                if(f['SatisfactionScore']<=3.5){
+                  if(f['CityTier']<=1.5){
+                    return 0.1875;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=4.5){
+                    return 0.875;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['OrderCount']<=11.0){
+                if(f['CityTier']<=1.5){
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.3846;
+                  }else{
+                    return 0.0811;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 0.2;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['Tenure']<=0.5){
+              if(f['DaySinceLastOrder']<=2.5){
+                if(f['CashbackAmount']<=143.73){
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.25;
+                  }else{
+                    return 0.5714;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['DaySinceLastOrder']<=1.5){
+                if(f['OrderAmountHikeFromlastYear']<=21.5){
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.5;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['MaritalStatus_enc']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=14.5){
+                  if(f['CashbackAmount']<=147.995){
+                    return 0.3333;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['NumberOfDeviceRegistered']<=3.5){
+            if(f['NumberOfAddress']<=2.5){
+              if(f['OrderAmountHikeFromlastYear']<=19.5){
+                if(f['OrderCount']<=4.0){
+                  if(f['WarehouseToHome']<=7.0){
+                    return 1.0;
+                  }else{
+                    return 0.4333;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['NumberOfAddress']<=6.5){
+                return 1.0;
+              }else{
+                if(f['PreferredPaymentMode_enc']<=3.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['Gender_enc']<=0.5){
+              if(f['WarehouseToHome']<=13.5){
+                if(f['DaySinceLastOrder']<=2.5){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 1.0;
+                  }else{
+                    return 0.3333;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=146.43){
+                    return 0.0;
+                  }else{
+                    return 0.4286;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=133.665){
+                  if(f['CashbackAmount']<=127.07){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['DaySinceLastOrder']<=7.0){
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  if(f['CityTier']<=2.0){
+                    return 0.9677;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }
+        }
+      }else{
+        if(f['CashbackAmount']<=120.595){
+          if(f['MaritalStatus_enc']<=1.5){
+            if(f['OrderAmountHikeFromlastYear']<=18.5){
+              if(f['CashbackAmount']<=120.305){
+                if(f['PreferredPaymentMode_enc']<=3.5){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=117.53){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['CouponUsed']<=0.5){
+                  if(f['WarehouseToHome']<=13.5){
+                    return 0.5;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['SatisfactionScore']<=3.5){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['NumberOfAddress']<=2.5){
+              if(f['WarehouseToHome']<=18.0){
+                if(f['OrderAmountHikeFromlastYear']<=14.5){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.875;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=17.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['CouponUsed']<=0.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['CashbackAmount']<=126.835){
+            if(f['Complain']<=0.5){
+              if(f['WarehouseToHome']<=30.5){
+                if(f['OrderAmountHikeFromlastYear']<=23.5){
+                  if(f['OrderAmountHikeFromlastYear']<=11.5){
+                    return 0.1667;
+                  }else{
+                    return 0.033;
+                  }
+                }else{
+                  if(f['NumberOfAddress']<=3.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=123.02){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['NumberOfDeviceRegistered']<=2.5){
+                return 0.0;
+              }else{
+                if(f['Tenure']<=21.0){
+                  if(f['NumberOfAddress']<=2.5){
+                    return 0.3158;
+                  }else{
+                    return 0.7632;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['OrderCount']<=9.5){
+              if(f['Complain']<=0.5){
+                if(f['SatisfactionScore']<=4.5){
+                  if(f['OrderAmountHikeFromlastYear']<=24.5){
+                    return 0.004;
+                  }else{
+                    return 0.6667;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=27.0){
+                    return 0.0238;
+                  }else{
+                    return 0.2778;
+                  }
+                }
+              }else{
+                if(f['HourSpendOnApp']<=3.5){
+                  if(f['CouponUsed']<=1.5){
+                    return 0.0703;
+                  }else{
+                    return 0.2051;
+                  }
+                }else{
+                  if(f['MaritalStatus_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['CouponUsed']<=5.0){
+                return 0.0;
+              }else{
+                if(f['PreferredPaymentMode_enc']<=1.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }
+        }
+      }
+    }else{
+      if(f['CashbackAmount']<=232.0){
+        if(f['Complain']<=0.5){
+          if(f['CashbackAmount']<=225.5){
+            if(f['PreferedOrderCat_enc']<=0.5){
+              if(f['MaritalStatus_enc']<=0.5){
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['CityTier']<=2.0){
+                    return 0.3333;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=22.0){
+                    return 0.3514;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['HourSpendOnApp']<=3.5){
+                  if(f['CashbackAmount']<=206.875){
+                    return 0.1832;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=21.0){
+                    return 0.2167;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['Tenure']<=1.5){
+                if(f['SatisfactionScore']<=3.5){
+                  if(f['NumberOfDeviceRegistered']<=3.5){
+                    return 0.0465;
+                  }else{
+                    return 0.2231;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=160.285){
+                    return 0.6833;
+                  }else{
+                    return 0.4062;
+                  }
+                }
+              }else{
+                if(f['CouponUsed']<=7.5){
+                  if(f['NumberOfAddress']<=7.5){
+                    return 0.013;
+                  }else{
+                    return 0.08;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=3.5){
+                    return 0.0;
+                  }else{
+                    return 0.4444;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['CouponUsed']<=4.5){
+              if(f['NumberOfAddress']<=10.0){
+                if(f['CashbackAmount']<=226.95){
+                  return 1.0;
+                }else{
+                  if(f['Tenure']<=3.0){
+                    return 1.0;
+                  }else{
+                    return 0.0732;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['Gender_enc']<=0.5){
+                if(f['SatisfactionScore']<=2.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['Tenure']<=1.5){
+            if(f['DaySinceLastOrder']<=3.5){
+              if(f['CityTier']<=1.5){
+                if(f['CouponUsed']<=1.5){
+                  if(f['OrderAmountHikeFromlastYear']<=19.5){
+                    return 0.6897;
+                  }else{
+                    return 0.125;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=157.495){
+                    return 0.5;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['OrderCount']<=5.5){
+                if(f['MaritalStatus_enc']<=1.5){
+                  if(f['DaySinceLastOrder']<=7.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=1.5){
+                    return 0.3333;
+                  }else{
+                    return 0.9375;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['CityTier']<=2.5){
+              if(f['OrderCount']<=4.5){
+                if(f['WarehouseToHome']<=30.5){
+                  if(f['OrderAmountHikeFromlastYear']<=23.5){
+                    return 0.0136;
+                  }else{
+                    return 0.1333;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=162.915){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=215.47){
+                  if(f['DaySinceLastOrder']<=4.5){
+                    return 0.2353;
+                  }else{
+                    return 0.0286;
+                  }
+                }else{
+                  if(f['Tenure']<=18.5){
+                    return 0.1429;
+                  }else{
+                    return 0.6667;
+                  }
+                }
+              }
+            }else{
+              if(f['WarehouseToHome']<=26.5){
+                if(f['MaritalStatus_enc']<=1.5){
+                  if(f['Tenure']<=11.5){
+                    return 0.0103;
+                  }else{
+                    return 0.1695;
+                  }
+                }else{
+                  if(f['NumberOfAddress']<=9.5){
+                    return 0.0833;
+                  }else{
+                    return 0.9;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=187.5){
+                  if(f['OrderCount']<=2.5){
+                    return 0.6667;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['Tenure']<=13.0){
+                    return 1.0;
+                  }else{
+                    return 0.8333;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }else{
+        if(f['NumberOfDeviceRegistered']<=5.5){
+          if(f['Tenure']<=6.5){
+            if(f['WarehouseToHome']<=17.5){
+              if(f['PreferedOrderCat_enc']<=0.5){
+                return 0.0;
+              }else{
+                if(f['CouponUsed']<=4.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['OrderAmountHikeFromlastYear']<=17.0){
+                if(f['WarehouseToHome']<=22.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            if(f['Tenure']<=19.5){
+              if(f['Tenure']<=17.5){
+                if(f['CouponUsed']<=2.5){
+                  if(f['Tenure']<=9.0){
+                    return 0.0909;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=35.0){
+                    return 0.0423;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['Gender_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['MaritalStatus_enc']<=1.5){
+                    return 0.0833;
+                  }else{
+                    return 0.6;
+                  }
+                }
+              }
+            }else{
+              return 0.0;
+            }
+          }
+        }else{
+          if(f['Tenure']<=12.5){
+            return 1.0;
+          }else{
+            if(f['PreferredPaymentMode_enc']<=2.5){
+              return 0.0;
+            }else{
+              if(f['NumberOfAddress']<=4.0){
+                return 1.0;
+              }else{
+                return 0.0;
+              }
+            }
+          }
+        }
+      }
+    }
+}
+function t4(f){
+    if(f['MaritalStatus_enc']<=1.5){
+      if(f['Tenure']<=1.5){
+        if(f['PreferedOrderCat_enc']<=0.5){
+          if(f['CashbackAmount']<=193.085){
+            if(f['OrderCount']<=2.0){
+              if(f['CityTier']<=2.0){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }else{
+              return 1.0;
+            }
+          }else{
+            if(f['WarehouseToHome']<=19.0){
+              if(f['OrderAmountHikeFromlastYear']<=19.5){
+                if(f['Gender_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              return 1.0;
+            }
+          }
+        }else{
+          if(f['DaySinceLastOrder']<=3.5){
+            if(f['CouponUsed']<=1.5){
+              if(f['OrderAmountHikeFromlastYear']<=19.5){
+                if(f['DaySinceLastOrder']<=1.5){
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.4675;
+                  }else{
+                    return 0.9444;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.6429;
+                  }else{
+                    return 0.312;
+                  }
+                }
+              }else{
+                if(f['PreferedOrderCat_enc']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['WarehouseToHome']<=12.5){
+                    return 0.1111;
+                  }else{
+                    return 0.4;
+                  }
+                }
+              }
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['SatisfactionScore']<=4.5){
+                  if(f['PreferredPaymentMode_enc']<=3.5){
+                    return 0.1852;
+                  }else{
+                    return 0.7143;
+                  }
+                }else{
+                  if(f['CityTier']<=1.5){
+                    return 0.25;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=123.315){
+                  return 0.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.5;
+                  }else{
+                    return 0.9524;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['DaySinceLastOrder']<=5.5){
+              if(f['NumberOfDeviceRegistered']<=5.5){
+                if(f['NumberOfAddress']<=4.5){
+                  if(f['SatisfactionScore']<=3.5){
+                    return 0.0;
+                  }else{
+                    return 0.0312;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['NumberOfAddress']<=5.5){
+                if(f['Complain']<=0.5){
+                  if(f['OrderCount']<=1.5){
+                    return 0.0769;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=9.5){
+                    return 0.7826;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }
+      }else{
+        if(f['Complain']<=0.5){
+          if(f['PreferedOrderCat_enc']<=1.5){
+            if(f['SatisfactionScore']<=1.5){
+              if(f['CashbackAmount']<=227.055){
+                if(f['OrderAmountHikeFromlastYear']<=12.5){
+                  if(f['CouponUsed']<=3.5){
+                    return 0.2143;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.75;
+                  }else{
+                    return 0.0333;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['NumberOfDeviceRegistered']<=5.5){
+                if(f['Tenure']<=10.5){
+                  if(f['OrderAmountHikeFromlastYear']<=11.5){
+                    return 0.5;
+                  }else{
+                    return 0.0781;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=12.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['DaySinceLastOrder']<=0.5){
+              if(f['PreferredPaymentMode_enc']<=0.5){
+                if(f['CashbackAmount']<=120.975){
+                  if(f['WarehouseToHome']<=12.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['PreferredPaymentMode_enc']<=3.5){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.1356;
+                  }else{
+                    return 0.0128;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=0.5){
+                if(f['NumberOfDeviceRegistered']<=3.5){
+                  return 0.0;
+                }else{
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.14;
+                  }
+                }
+              }else{
+                if(f['NumberOfAddress']<=3.5){
+                  if(f['CashbackAmount']<=297.155){
+                    return 0.0;
+                  }else{
+                    return 0.0833;
+                  }
+                }else{
+                  if(f['OrderCount']<=1.5){
+                    return 0.0514;
+                  }else{
+                    return 0.0165;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['Tenure']<=21.5){
+            if(f['CashbackAmount']<=127.8){
+              if(f['HourSpendOnApp']<=2.5){
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['OrderAmountHikeFromlastYear']<=13.0){
+                    return 0.0;
+                  }else{
+                    return 0.8;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=4.0){
+                    return 0.1111;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['PreferredPaymentMode_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['NumberOfAddress']<=1.5){
+                    return 0.1667;
+                  }else{
+                    return 0.9615;
+                  }
+                }
+              }
+            }else{
+              if(f['SatisfactionScore']<=2.5){
+                if(f['NumberOfDeviceRegistered']<=5.5){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.0167;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['PreferedOrderCat_enc']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.25;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=18.5){
+                  if(f['Tenure']<=3.5){
+                    return 0.3667;
+                  }else{
+                    return 0.1123;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=13.5){
+                    return 0.0;
+                  }else{
+                    return 0.5;
+                  }
+                }
+              }
+            }
+          }else{
+            return 0.0;
+          }
+        }
+      }
+    }else{
+      if(f['PreferredPaymentMode_enc']<=0.5){
+        if(f['PreferedOrderCat_enc']<=2.5){
+          if(f['CashbackAmount']<=177.82){
+            if(f['CityTier']<=2.0){
+              return 0.0;
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['CouponUsed']<=2.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            if(f['CityTier']<=2.0){
+              if(f['PreferedOrderCat_enc']<=0.5){
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['OrderCount']<=6.5){
+                    return 0.75;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['CouponUsed']<=1.5){
+                if(f['OrderCount']<=3.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['Tenure']<=1.5){
+            if(f['OrderAmountHikeFromlastYear']<=14.5){
+              if(f['NumberOfAddress']<=4.5){
+                if(f['DaySinceLastOrder']<=2.5){
+                  if(f['WarehouseToHome']<=21.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['OrderCount']<=2.5){
+                    return 0.1;
+                  }else{
+                    return 0.5;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              return 1.0;
+            }
+          }else{
+            if(f['CashbackAmount']<=125.19){
+              if(f['CashbackAmount']<=120.69){
+                return 1.0;
+              }else{
+                if(f['WarehouseToHome']<=8.0){
+                  return 0.0;
+                }else{
+                  if(f['DaySinceLastOrder']<=1.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=149.59){
+                return 0.0;
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=21.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }
+      }else{
+        if(f['Complain']<=0.5){
+          if(f['CashbackAmount']<=145.825){
+            if(f['DaySinceLastOrder']<=1.5){
+              if(f['NumberOfAddress']<=1.5){
+                return 0.0;
+              }else{
+                if(f['CashbackAmount']<=143.27){
+                  if(f['CityTier']<=2.0){
+                    return 0.3766;
+                  }else{
+                    return 0.5556;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=138.95){
+                if(f['Tenure']<=0.5){
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 0.4375;
+                  }else{
+                    return 0.1;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=2.5){
+                    return 0.0278;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=19.0){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.5333;
+                  }else{
+                    return 0.0385;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=22.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['Tenure']<=1.5){
+              if(f['SatisfactionScore']<=2.5){
+                if(f['OrderCount']<=1.5){
+                  return 0.0;
+                }else{
+                  if(f['OrderCount']<=2.5){
+                    return 0.08;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['NumberOfDeviceRegistered']<=5.5){
+                  if(f['DaySinceLastOrder']<=8.5){
+                    return 0.3333;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['OrderAmountHikeFromlastYear']<=15.5){
+                if(f['OrderCount']<=1.5){
+                  if(f['SatisfactionScore']<=1.5){
+                    return 0.125;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=29.5){
+                    return 0.0;
+                  }else{
+                    return 0.0303;
+                  }
+                }
+              }else{
+                if(f['OrderCount']<=3.5){
+                  if(f['NumberOfDeviceRegistered']<=5.5){
+                    return 0.0157;
+                  }else{
+                    return 0.2857;
+                  }
+                }else{
+                  if(f['CityTier']<=2.0){
+                    return 0.0;
+                  }else{
+                    return 0.44;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['CashbackAmount']<=165.17){
+            if(f['WarehouseToHome']<=16.5){
+              if(f['DaySinceLastOrder']<=1.5){
+                if(f['PreferredPaymentMode_enc']<=2.5){
+                  if(f['PreferedOrderCat_enc']<=2.5){
+                    return 0.2857;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['Tenure']<=1.5){
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.4902;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.1071;
+                  }else{
+                    return 0.4167;
+                  }
+                }
+              }
+            }else{
+              if(f['SatisfactionScore']<=2.5){
+                if(f['Gender_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['PreferredPaymentMode_enc']<=1.5){
+              if(f['WarehouseToHome']<=30.0){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['WarehouseToHome']<=11.5){
+                if(f['PreferedOrderCat_enc']<=0.5){
+                  if(f['NumberOfAddress']<=8.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['Tenure']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.129;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=6.0){
+                  return 1.0;
+                }else{
+                  if(f['OrderCount']<=2.5){
+                    return 0.037;
+                  }else{
+                    return 0.5714;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+}
+function t5(f){
+    if(f['Tenure']<=1.5){
+      if(f['NumberOfDeviceRegistered']<=4.5){
+        if(f['Complain']<=0.5){
+          if(f['PreferredLoginDevice_enc']<=0.5){
+            if(f['NumberOfAddress']<=3.5){
+              if(f['SatisfactionScore']<=2.5){
+                return 0.0;
+              }else{
+                if(f['CashbackAmount']<=137.955){
+                  return 1.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.7368;
+                  }else{
+                    return 0.2;
+                  }
+                }
+              }
+            }else{
+              if(f['CouponUsed']<=2.5){
+                if(f['WarehouseToHome']<=6.5){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=152.13){
+                    return 0.875;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            if(f['OrderCount']<=11.5){
+              if(f['NumberOfDeviceRegistered']<=2.5){
+                if(f['CityTier']<=1.5){
+                  return 0.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=3.5){
+                    return 0.0667;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['CityTier']<=1.5){
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.1713;
+                  }else{
+                    return 0.4167;
+                  }
+                }else{
+                  if(f['Tenure']<=0.5){
+                    return 0.4928;
+                  }else{
+                    return 0.2333;
+                  }
+                }
+              }
+            }else{
+              return 1.0;
+            }
+          }
+        }else{
+          if(f['NumberOfAddress']<=3.5){
+            if(f['NumberOfDeviceRegistered']<=2.5){
+              if(f['MaritalStatus_enc']<=0.5){
+                return 1.0;
+              }else{
+                if(f['SatisfactionScore']<=4.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=137.515){
+                if(f['DaySinceLastOrder']<=0.5){
+                  if(f['Gender_enc']<=0.5){
+                    return 0.8889;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=3.5){
+                    return 0.5405;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['MaritalStatus_enc']<=1.5){
+                  if(f['PreferredPaymentMode_enc']<=3.5){
+                    return 0.4925;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=155.385){
+                    return 0.5405;
+                  }else{
+                    return 0.875;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['PreferredPaymentMode_enc']<=3.5){
+              if(f['WarehouseToHome']<=27.0){
+                return 1.0;
+              }else{
+                if(f['NumberOfAddress']<=7.0){
+                  return 1.0;
+                }else{
+                  if(f['WarehouseToHome']<=32.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['SatisfactionScore']<=4.0){
+                if(f['CityTier']<=2.0){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }
+      }else{
+        if(f['CityTier']<=1.5){
+          if(f['Complain']<=0.5){
+            if(f['OrderAmountHikeFromlastYear']<=13.5){
+              if(f['PreferredPaymentMode_enc']<=1.5){
+                if(f['Gender_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=152.25){
+                    return 1.0;
+                  }else{
+                    return 0.6667;
+                  }
+                }
+              }else{
+                if(f['CouponUsed']<=1.5){
+                  if(f['OrderAmountHikeFromlastYear']<=12.5){
+                    return 0.0;
+                  }else{
+                    return 0.6667;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['HourSpendOnApp']<=2.5){
+                return 0.0;
+              }else{
+                if(f['CashbackAmount']<=167.91){
+                  if(f['MaritalStatus_enc']<=1.5){
+                    return 0.2593;
+                  }else{
+                    return 0.6842;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['CouponUsed']<=1.5){
+              if(f['MaritalStatus_enc']<=1.5){
+                if(f['DaySinceLastOrder']<=1.5){
+                  if(f['OrderAmountHikeFromlastYear']<=19.0){
+                    return 0.6667;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=14.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['OrderCount']<=2.5){
+                  return 1.0;
+                }else{
+                  if(f['OrderCount']<=4.5){
+                    return 0.6667;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['Gender_enc']<=0.5){
+                if(f['PreferredPaymentMode_enc']<=3.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['SatisfactionScore']<=2.5){
+            if(f['Gender_enc']<=0.5){
+              if(f['DaySinceLastOrder']<=3.5){
+                if(f['CityTier']<=2.5){
+                  return 1.0;
+                }else{
+                  if(f['WarehouseToHome']<=19.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['NumberOfAddress']<=9.5){
+                if(f['SatisfactionScore']<=1.5){
+                  return 1.0;
+                }else{
+                  if(f['CashbackAmount']<=179.495){
+                    return 0.75;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            if(f['OrderAmountHikeFromlastYear']<=13.5){
+              if(f['SatisfactionScore']<=4.5){
+                if(f['HourSpendOnApp']<=3.5){
+                  return 1.0;
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=5.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['DaySinceLastOrder']<=3.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['OrderAmountHikeFromlastYear']<=18.5){
+                return 1.0;
+              }else{
+                if(f['HourSpendOnApp']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['WarehouseToHome']<=33.0){
+                    return 1.0;
+                  }else{
+                    return 0.6667;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }else{
+      if(f['NumberOfAddress']<=10.5){
+        if(f['OrderAmountHikeFromlastYear']<=12.5){
+          if(f['CashbackAmount']<=121.835){
+            if(f['CityTier']<=1.5){
+              if(f['SatisfactionScore']<=4.5){
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  if(f['OrderCount']<=4.0){
+                    return 0.1111;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=121.185){
+                    return 0.2;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['NumberOfAddress']<=2.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=118.325){
+                return 1.0;
+              }else{
+                if(f['Gender_enc']<=0.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['PreferedOrderCat_enc']<=1.5){
+              if(f['NumberOfAddress']<=7.5){
+                if(f['Tenure']<=10.5){
+                  if(f['DaySinceLastOrder']<=6.5){
+                    return 0.3182;
+                  }else{
+                    return 0.037;
+                  }
+                }else{
+                  if(f['CouponUsed']<=8.5){
+                    return 0.0;
+                  }else{
+                    return 0.25;
+                  }
+                }
+              }else{
+                if(f['PreferedOrderCat_enc']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 0.55;
+                  }
+                }
+              }
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['CashbackAmount']<=123.645){
+                  if(f['CashbackAmount']<=123.38){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['OrderCount']<=9.5){
+                    return 0.0101;
+                  }else{
+                    return 0.1111;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=127.79){
+                  if(f['CityTier']<=2.5){
+                    return 0.35;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=3.5){
+                    return 0.0351;
+                  }else{
+                    return 0.1972;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['DaySinceLastOrder']<=0.5){
+            if(f['PreferredPaymentMode_enc']<=1.5){
+              if(f['OrderAmountHikeFromlastYear']<=22.5){
+                if(f['PreferredPaymentMode_enc']<=0.5){
+                  if(f['Complain']<=0.5){
+                    return 0.1111;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=6.5){
+                    return 0.25;
+                  }else{
+                    return 0.0127;
+                  }
+                }
+              }else{
+                if(f['Gender_enc']<=0.5){
+                  if(f['Tenure']<=6.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=122.15){
+                if(f['NumberOfDeviceRegistered']<=2.0){
+                  return 1.0;
+                }else{
+                  if(f['WarehouseToHome']<=7.5){
+                    return 0.0;
+                  }else{
+                    return 0.7097;
+                  }
+                }
+              }else{
+                if(f['Complain']<=0.5){
+                  if(f['CouponUsed']<=0.5){
+                    return 0.1923;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=28.5){
+                    return 0.3929;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['MaritalStatus_enc']<=1.5){
+              if(f['WarehouseToHome']<=35.5){
+                if(f['CashbackAmount']<=322.925){
+                  if(f['SatisfactionScore']<=2.5){
+                    return 0.0156;
+                  }else{
+                    return 0.0372;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=324.01){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['SatisfactionScore']<=3.5){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=191.11){
+                    return 0.0;
+                  }else{
+                    return 0.7143;
+                  }
+                }
+              }
+            }else{
+              if(f['CityTier']<=2.5){
+                if(f['OrderAmountHikeFromlastYear']<=24.5){
+                  if(f['NumberOfDeviceRegistered']<=5.5){
+                    return 0.0324;
+                  }else{
+                    return 0.2174;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=10.5){
+                    return 0.5;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=214.795){
+                  if(f['DaySinceLastOrder']<=7.5){
+                    return 0.1567;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['Tenure']<=6.5){
+                    return 1.0;
+                  }else{
+                    return 0.1864;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }else{
+        if(f['DaySinceLastOrder']<=1.5){
+          if(f['CashbackAmount']<=154.28){
+            return 1.0;
+          }else{
+            if(f['MaritalStatus_enc']<=1.5){
+              return 0.0;
+            }else{
+              if(f['Complain']<=0.5){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['CouponUsed']<=2.5){
+            if(f['Complain']<=0.5){
+              return 0.0;
+            }else{
+              if(f['WarehouseToHome']<=10.5){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['HourSpendOnApp']<=3.5){
+              return 0.0;
+            }else{
+              if(f['DaySinceLastOrder']<=6.0){
+                return 1.0;
+              }else{
+                return 0.0;
+              }
+            }
+          }
+        }
+      }
+    }
+}
+function t6(f){
+    if(f['PreferedOrderCat_enc']<=2.5){
+      if(f['Complain']<=0.5){
+        if(f['NumberOfAddress']<=4.5){
+          if(f['PreferredPaymentMode_enc']<=0.5){
+            if(f['CouponUsed']<=1.5){
+              if(f['WarehouseToHome']<=11.5){
+                if(f['CashbackAmount']<=200.24){
+                  if(f['OrderAmountHikeFromlastYear']<=13.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=14.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['DaySinceLastOrder']<=8.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              return 0.0;
+            }
+          }else{
+            if(f['OrderCount']<=15.5){
+              if(f['CashbackAmount']<=206.93){
+                if(f['CouponUsed']<=6.5){
+                  if(f['CashbackAmount']<=196.16){
+                    return 0.0369;
+                  }else{
+                    return 0.1562;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.4375;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=1.5){
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=5.5){
+                    return 0.0;
+                  }else{
+                    return 0.25;
+                  }
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=1.5){
+                return 1.0;
+              }else{
+                return 0.0;
+              }
+            }
+          }
+        }else{
+          if(f['CashbackAmount']<=231.145){
+            if(f['CashbackAmount']<=225.23){
+              if(f['SatisfactionScore']<=2.5){
+                if(f['OrderCount']<=6.5){
+                  if(f['Tenure']<=3.5){
+                    return 0.2727;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=152.32){
+                    return 0.625;
+                  }else{
+                    return 0.1429;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=1.5){
+                  if(f['WarehouseToHome']<=14.5){
+                    return 0.5357;
+                  }else{
+                    return 0.94;
+                  }
+                }else{
+                  if(f['Tenure']<=13.5){
+                    return 0.0932;
+                  }else{
+                    return 0.0048;
+                  }
+                }
+              }
+            }else{
+              if(f['WarehouseToHome']<=21.0){
+                if(f['OrderAmountHikeFromlastYear']<=13.5){
+                  return 1.0;
+                }else{
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            if(f['NumberOfAddress']<=8.5){
+              return 0.0;
+            }else{
+              if(f['PreferredLoginDevice_enc']<=0.5){
+                if(f['SatisfactionScore']<=1.5){
+                  if(f['OrderCount']<=7.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['Tenure']<=12.0){
+                    return 0.2857;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }
+        }
+      }else{
+        if(f['MaritalStatus_enc']<=1.5){
+          if(f['Tenure']<=2.5){
+            if(f['CashbackAmount']<=151.47){
+              if(f['PreferredPaymentMode_enc']<=1.5){
+                return 0.0;
+              }else{
+                if(f['NumberOfDeviceRegistered']<=4.5){
+                  if(f['CashbackAmount']<=141.825){
+                    return 0.5;
+                  }else{
+                    return 0.0769;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=0.5){
+                return 0.0;
+              }else{
+                if(f['OrderCount']<=5.5){
+                  if(f['PreferedOrderCat_enc']<=1.0){
+                    return 1.0;
+                  }else{
+                    return 0.5224;
+                  }
+                }else{
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.9375;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['CouponUsed']<=1.5){
+              if(f['SatisfactionScore']<=2.5){
+                return 0.0;
+              }else{
+                if(f['NumberOfAddress']<=7.5){
+                  if(f['Tenure']<=3.5){
+                    return 0.1;
+                  }else{
+                    return 0.0144;
+                  }
+                }else{
+                  if(f['Tenure']<=20.5){
+                    return 0.2;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['SatisfactionScore']<=2.5){
+                return 0.0;
+              }else{
+                if(f['WarehouseToHome']<=33.0){
+                  if(f['NumberOfAddress']<=5.5){
+                    return 0.0103;
+                  }else{
+                    return 0.1429;
+                  }
+                }else{
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.8462;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['CityTier']<=2.5){
+            if(f['Tenure']<=1.5){
+              return 1.0;
+            }else{
+              if(f['WarehouseToHome']<=6.5){
+                if(f['PreferedOrderCat_enc']<=0.5){
+                  if(f['NumberOfDeviceRegistered']<=3.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['Tenure']<=12.5){
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.0;
+                  }else{
+                    return 0.1429;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['Tenure']<=6.0){
+              if(f['CashbackAmount']<=190.88){
+                if(f['NumberOfAddress']<=2.5){
+                  return 1.0;
+                }else{
+                  if(f['CashbackAmount']<=187.875){
+                    return 0.8696;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['WarehouseToHome']<=18.0){
+                if(f['CouponUsed']<=3.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['DaySinceLastOrder']<=1.0){
+                  return 0.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 0.9231;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }else{
+      if(f['PreferedOrderCat_enc']<=3.5){
+        if(f['MaritalStatus_enc']<=1.5){
+          if(f['SatisfactionScore']<=4.5){
+            if(f['CouponUsed']<=4.5){
+              if(f['Tenure']<=1.5){
+                if(f['CityTier']<=1.5){
+                  if(f['WarehouseToHome']<=31.5){
+                    return 0.3351;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=2.5){
+                    return 0.1333;
+                  }else{
+                    return 0.825;
+                  }
+                }
+              }else{
+                if(f['Complain']<=0.5){
+                  if(f['DaySinceLastOrder']<=0.5){
+                    return 0.0811;
+                  }else{
+                    return 0.0058;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=23.0){
+                    return 0.2083;
+                  }else{
+                    return 0.7391;
+                  }
+                }
+              }
+            }else{
+              if(f['WarehouseToHome']<=9.5){
+                return 0.0;
+              }else{
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  return 1.0;
+                }else{
+                  if(f['WarehouseToHome']<=22.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['Complain']<=0.5){
+              if(f['NumberOfAddress']<=5.5){
+                if(f['NumberOfDeviceRegistered']<=1.5){
+                  return 1.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.0654;
+                  }else{
+                    return 0.4444;
+                  }
+                }
+              }else{
+                if(f['PreferredPaymentMode_enc']<=3.0){
+                  if(f['CouponUsed']<=2.5){
+                    return 0.8519;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=3.0){
+                if(f['CashbackAmount']<=124.955){
+                  if(f['CouponUsed']<=1.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=21.5){
+                    return 0.2;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['Tenure']<=1.5){
+            if(f['DaySinceLastOrder']<=1.5){
+              if(f['NumberOfAddress']<=2.5){
+                if(f['OrderAmountHikeFromlastYear']<=12.5){
+                  if(f['CashbackAmount']<=111.045){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['CityTier']<=2.0){
+                    return 0.5484;
+                  }else{
+                    return 0.875;
+                  }
+                }
+              }else{
+                if(f['Complain']<=0.5){
+                  if(f['OrderAmountHikeFromlastYear']<=24.5){
+                    return 0.7692;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['NumberOfDeviceRegistered']<=4.5){
+                if(f['SatisfactionScore']<=2.5){
+                  if(f['OrderCount']<=6.5){
+                    return 0.0444;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.8148;
+                  }else{
+                    return 0.5165;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=13.5){
+                  if(f['CashbackAmount']<=136.65){
+                    return 1.0;
+                  }else{
+                    return 0.4375;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.8889;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['DaySinceLastOrder']<=1.5){
+              if(f['HourSpendOnApp']<=2.5){
+                if(f['OrderAmountHikeFromlastYear']<=11.5){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=138.07){
+                    return 0.75;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=4.5){
+                  if(f['NumberOfAddress']<=3.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=27.5){
+                    return 0.1818;
+                  }else{
+                    return 0.8889;
+                  }
+                }
+              }
+            }else{
+              if(f['Tenure']<=9.5){
+                if(f['CashbackAmount']<=120.6){
+                  if(f['NumberOfAddress']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.4;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=21.5){
+                    return 0.1227;
+                  }else{
+                    return 0.6667;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }
+        }
+      }else{
+        if(f['NumberOfDeviceRegistered']<=5.5){
+          if(f['Tenure']<=10.0){
+            if(f['OrderAmountHikeFromlastYear']<=14.0){
+              return 0.0;
+            }else{
+              return 1.0;
+            }
+          }else{
+            if(f['MaritalStatus_enc']<=1.5){
+              if(f['CashbackAmount']<=323.53){
+                if(f['SatisfactionScore']<=4.5){
+                  return 0.0;
+                }else{
+                  if(f['MaritalStatus_enc']<=0.5){
+                    return 0.1;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=324.01){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['CouponUsed']<=4.5){
+                return 0.0;
+              }else{
+                if(f['SatisfactionScore']<=3.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['SatisfactionScore']<=3.5){
+            if(f['OrderAmountHikeFromlastYear']<=15.5){
+              return 0.0;
+            }else{
+              if(f['Tenure']<=15.5){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            return 1.0;
+          }
+        }
+      }
+    }
+}
+function t7(f){
+    if(f['Tenure']<=1.5){
+      if(f['PreferedOrderCat_enc']<=0.5){
+        if(f['OrderCount']<=2.5){
+          if(f['WarehouseToHome']<=15.5){
+            return 0.0;
+          }else{
+            if(f['NumberOfAddress']<=3.5){
+              if(f['Gender_enc']<=0.5){
+                return 1.0;
+              }else{
+                if(f['MaritalStatus_enc']<=1.5){
+                  if(f['DaySinceLastOrder']<=1.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              return 1.0;
+            }
+          }
+        }else{
+          return 1.0;
+        }
+      }else{
+        if(f['NumberOfDeviceRegistered']<=4.5){
+          if(f['DaySinceLastOrder']<=1.5){
+            if(f['WarehouseToHome']<=23.5){
+              if(f['MaritalStatus_enc']<=0.5){
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['Complain']<=0.5){
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 0.6923;
+                  }else{
+                    return 0.3784;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=8.0){
+                    return 0.3333;
+                  }else{
+                    return 0.9608;
+                  }
+                }
+              }
+            }else{
+              if(f['NumberOfAddress']<=6.5){
+                if(f['CouponUsed']<=0.5){
+                  if(f['CashbackAmount']<=155.01){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['NumberOfDeviceRegistered']<=3.5){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['NumberOfDeviceRegistered']<=2.5){
+              if(f['DaySinceLastOrder']<=11.0){
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['WarehouseToHome']<=13.5){
+                    return 0.0556;
+                  }else{
+                    return 0.5385;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['Complain']<=0.5){
+                if(f['NumberOfAddress']<=3.5){
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.5333;
+                  }else{
+                    return 0.1139;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 0.2593;
+                  }else{
+                    return 0.6667;
+                  }
+                }
+              }else{
+                if(f['DaySinceLastOrder']<=5.5){
+                  if(f['PreferredPaymentMode_enc']<=3.5){
+                    return 0.6567;
+                  }else{
+                    return 0.1154;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.9333;
+                  }else{
+                    return 0.5385;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['OrderAmountHikeFromlastYear']<=23.5){
+            if(f['Complain']<=0.5){
+              if(f['MaritalStatus_enc']<=1.5){
+                if(f['OrderCount']<=2.5){
+                  if(f['OrderAmountHikeFromlastYear']<=16.5){
+                    return 0.6;
+                  }else{
+                    return 0.0769;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['CashbackAmount']<=153.755){
+                  if(f['OrderCount']<=2.5){
+                    return 0.7838;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['PreferedOrderCat_enc']<=2.5){
+                    return 0.7368;
+                  }else{
+                    return 0.2381;
+                  }
+                }
+              }
+            }else{
+              if(f['WarehouseToHome']<=32.5){
+                if(f['PreferedOrderCat_enc']<=2.5){
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.9;
+                  }else{
+                    return 0.625;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.9375;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            return 1.0;
+          }
+        }
+      }
+    }else{
+      if(f['CashbackAmount']<=124.895){
+        if(f['DaySinceLastOrder']<=0.5){
+          if(f['NumberOfAddress']<=9.5){
+            if(f['SatisfactionScore']<=3.5){
+              if(f['PreferedOrderCat_enc']<=2.5){
+                return 1.0;
+              }else{
+                if(f['CashbackAmount']<=124.65){
+                  if(f['CityTier']<=1.5){
+                    return 0.102;
+                  }else{
+                    return 0.5556;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['WarehouseToHome']<=7.5){
+                return 0.0;
+              }else{
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  if(f['Tenure']<=12.0){
+                    return 0.5;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['Gender_enc']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.7143;
+                  }
+                }
+              }
+            }
+          }else{
+            return 1.0;
+          }
+        }else{
+          if(f['CashbackAmount']<=124.58){
+            if(f['CashbackAmount']<=120.26){
+              return 0.0;
+            }else{
+              if(f['CityTier']<=1.5){
+                if(f['PreferedOrderCat_enc']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['CouponUsed']<=5.5){
+                    return 0.1167;
+                  }else{
+                    return 0.75;
+                  }
+                }
+              }else{
+                if(f['Gender_enc']<=0.5){
+                  if(f['NumberOfDeviceRegistered']<=3.5){
+                    return 0.3333;
+                  }else{
+                    return 0.7273;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=2.5){
+                    return 0.375;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }else{
+            return 1.0;
+          }
+        }
+      }else{
+        if(f['Complain']<=0.5){
+          if(f['PreferedOrderCat_enc']<=0.5){
+            if(f['CashbackAmount']<=231.68){
+              if(f['CashbackAmount']<=231.49){
+                if(f['HourSpendOnApp']<=3.5){
+                  if(f['CityTier']<=1.5){
+                    return 0.0393;
+                  }else{
+                    return 0.1203;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=2.5){
+                    return 0.4333;
+                  }else{
+                    return 0.102;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              return 0.0;
+            }
+          }else{
+            if(f['Tenure']<=4.5){
+              if(f['CouponUsed']<=6.5){
+                if(f['Gender_enc']<=0.5){
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.05;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=28.5){
+                    return 0.0347;
+                  }else{
+                    return 0.122;
+                  }
+                }
+              }else{
+                if(f['PreferedOrderCat_enc']<=1.5){
+                  return 1.0;
+                }else{
+                  if(f['CouponUsed']<=8.5){
+                    return 0.0;
+                  }else{
+                    return 0.6667;
+                  }
+                }
+              }
+            }else{
+              if(f['CityTier']<=2.5){
+                if(f['OrderAmountHikeFromlastYear']<=15.5){
+                  if(f['Tenure']<=5.5){
+                    return 0.0244;
+                  }else{
+                    return 0.0023;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=16.5){
+                    return 0.0625;
+                  }else{
+                    return 0.0194;
+                  }
+                }
+              }else{
+                if(f['WarehouseToHome']<=31.5){
+                  if(f['NumberOfDeviceRegistered']<=5.5){
+                    return 0.0279;
+                  }else{
+                    return 0.2593;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=1.5){
+                    return 0.5294;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['DaySinceLastOrder']<=1.5){
+            if(f['CashbackAmount']<=257.195){
+              if(f['SatisfactionScore']<=1.5){
+                if(f['Tenure']<=6.0){
+                  if(f['PreferedOrderCat_enc']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.6;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['CouponUsed']<=0.5){
+                  if(f['OrderAmountHikeFromlastYear']<=21.0){
+                    return 0.1724;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=11.5){
+                    return 0.0;
+                  }else{
+                    return 0.5111;
+                  }
+                }
+              }
+            }else{
+              return 0.0;
+            }
+          }else{
+            if(f['CashbackAmount']<=322.8){
+              if(f['NumberOfAddress']<=7.5){
+                if(f['CashbackAmount']<=131.675){
+                  if(f['CashbackAmount']<=129.34){
+                    return 0.2174;
+                  }else{
+                    return 0.8333;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=9.5){
+                    return 0.0453;
+                  }else{
+                    return 0.1553;
+                  }
+                }
+              }else{
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['CashbackAmount']<=152.94){
+                    return 0.2857;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.4154;
+                  }
+                }
+              }
+            }else{
+              return 1.0;
+            }
+          }
+        }
+      }
+    }
+}
+function t8(f){
+    if(f['PreferedOrderCat_enc']<=2.5){
+      if(f['Tenure']<=1.5){
+        if(f['NumberOfAddress']<=3.5){
+          if(f['OrderCount']<=2.5){
+            if(f['PreferedOrderCat_enc']<=1.0){
+              if(f['WarehouseToHome']<=19.5){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['DaySinceLastOrder']<=8.5){
+                if(f['OrderAmountHikeFromlastYear']<=24.5){
+                  if(f['Complain']<=0.5){
+                    return 0.0467;
+                  }else{
+                    return 0.2931;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['OrderAmountHikeFromlastYear']<=13.5){
+              if(f['MaritalStatus_enc']<=1.5){
+                if(f['CashbackAmount']<=170.05){
+                  return 0.0;
+                }else{
+                  if(f['Complain']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.8889;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['CashbackAmount']<=180.545){
+                if(f['OrderAmountHikeFromlastYear']<=21.5){
+                  if(f['WarehouseToHome']<=23.5){
+                    return 0.0;
+                  }else{
+                    return 0.4444;
+                  }
+                }else{
+                  if(f['MaritalStatus_enc']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=245.75){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['PreferredPaymentMode_enc']<=2.5){
+            if(f['OrderAmountHikeFromlastYear']<=18.5){
+              if(f['NumberOfDeviceRegistered']<=2.5){
+                return 0.0;
+              }else{
+                if(f['NumberOfDeviceRegistered']<=3.5){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.5714;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=169.325){
+                    return 0.9091;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['WarehouseToHome']<=14.5){
+                if(f['HourSpendOnApp']<=3.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['SatisfactionScore']<=4.0){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            if(f['CouponUsed']<=1.5){
+              if(f['DaySinceLastOrder']<=6.0){
+                if(f['Gender_enc']<=0.5){
+                  if(f['OrderAmountHikeFromlastYear']<=18.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              return 1.0;
+            }
+          }
+        }
+      }else{
+        if(f['Complain']<=0.5){
+          if(f['PreferedOrderCat_enc']<=0.5){
+            if(f['Tenure']<=6.5){
+              return 0.0;
+            }else{
+              if(f['WarehouseToHome']<=13.5){
+                if(f['CityTier']<=2.5){
+                  if(f['Tenure']<=17.5){
+                    return 0.1029;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['Tenure']<=21.5){
+                  if(f['SatisfactionScore']<=2.5){
+                    return 0.5417;
+                  }else{
+                    return 0.0513;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['Gender_enc']<=0.5){
+              if(f['WarehouseToHome']<=26.5){
+                if(f['Tenure']<=6.5){
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.1538;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=21.5){
+                  if(f['NumberOfAddress']<=4.5){
+                    return 0.0267;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['Tenure']<=12.5){
+                    return 0.7143;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['OrderCount']<=6.5){
+                if(f['PreferedOrderCat_enc']<=1.5){
+                  if(f['NumberOfAddress']<=8.5){
+                    return 0.0;
+                  }else{
+                    return 0.5556;
+                  }
+                }else{
+                  if(f['OrderCount']<=1.5){
+                    return 0.0185;
+                  }else{
+                    return 0.0026;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=246.135){
+                  if(f['OrderAmountHikeFromlastYear']<=18.5){
+                    return 0.2836;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['DaySinceLastOrder']<=1.5){
+            if(f['WarehouseToHome']<=27.5){
+              if(f['WarehouseToHome']<=7.5){
+                if(f['PreferedOrderCat_enc']<=1.0){
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=17.5){
+                  return 0.0;
+                }else{
+                  if(f['SatisfactionScore']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.3571;
+                  }
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=1.5){
+                if(f['DaySinceLastOrder']<=0.5){
+                  return 0.0;
+                }else{
+                  if(f['Tenure']<=8.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['SatisfactionScore']<=1.5){
+              if(f['OrderAmountHikeFromlastYear']<=11.5){
+                if(f['CouponUsed']<=0.5){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['DaySinceLastOrder']<=14.5){
+                if(f['MaritalStatus_enc']<=1.5){
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 0.1905;
+                  }else{
+                    return 0.0236;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.1087;
+                  }else{
+                    return 0.6154;
+                  }
+                }
+              }else{
+                if(f['MaritalStatus_enc']<=1.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }
+        }
+      }
+    }else{
+      if(f['NumberOfDeviceRegistered']<=4.5){
+        if(f['Complain']<=0.5){
+          if(f['Tenure']<=1.5){
+            if(f['SatisfactionScore']<=4.5){
+              if(f['DaySinceLastOrder']<=1.5){
+                if(f['HourSpendOnApp']<=2.5){
+                  if(f['OrderAmountHikeFromlastYear']<=12.5){
+                    return 0.75;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.3731;
+                  }else{
+                    return 0.8095;
+                  }
+                }
+              }else{
+                if(f['NumberOfDeviceRegistered']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['CashbackAmount']<=126.36){
+                    return 0.4;
+                  }else{
+                    return 0.1119;
+                  }
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=131.49){
+                if(f['DaySinceLastOrder']<=6.5){
+                  if(f['CashbackAmount']<=129.115){
+                    return 0.4;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['CashbackAmount']<=154.115){
+                  if(f['NumberOfAddress']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.5;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 1.0;
+                  }else{
+                    return 0.625;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['CashbackAmount']<=120.595){
+              if(f['MaritalStatus_enc']<=1.5){
+                if(f['WarehouseToHome']<=14.0){
+                  return 0.0;
+                }else{
+                  if(f['SatisfactionScore']<=4.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=11.5){
+                  return 0.0;
+                }else{
+                  if(f['SatisfactionScore']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.9333;
+                  }
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=123.645){
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  if(f['Tenure']<=16.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['NumberOfAddress']<=4.5){
+                    return 0.075;
+                  }else{
+                    return 0.4737;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=24.5){
+                  if(f['OrderAmountHikeFromlastYear']<=17.5){
+                    return 0.039;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=2.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['PreferedOrderCat_enc']<=3.5){
+            if(f['Tenure']<=1.5){
+              if(f['HourSpendOnApp']<=3.5){
+                if(f['SatisfactionScore']<=2.5){
+                  if(f['NumberOfAddress']<=4.5){
+                    return 0.5238;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=1.5){
+                    return 0.25;
+                  }else{
+                    return 0.8396;
+                  }
+                }
+              }else{
+                if(f['OrderCount']<=2.5){
+                  if(f['OrderAmountHikeFromlastYear']<=13.5){
+                    return 1.0;
+                  }else{
+                    return 0.8182;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=2.5){
+                if(f['WarehouseToHome']<=12.5){
+                  if(f['CashbackAmount']<=124.985){
+                    return 0.5484;
+                  }else{
+                    return 0.0673;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.3828;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=12.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            if(f['CouponUsed']<=6.0){
+              if(f['CashbackAmount']<=322.8){
+                if(f['Tenure']<=21.0){
+                  if(f['OrderAmountHikeFromlastYear']<=14.5){
+                    return 0.0;
+                  }else{
+                    return 0.1538;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['OrderCount']<=12.5){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }
+      }else{
+        if(f['MaritalStatus_enc']<=1.5){
+          if(f['HourSpendOnApp']<=3.5){
+            if(f['Complain']<=0.5){
+              if(f['CityTier']<=1.5){
+                if(f['Tenure']<=1.5){
+                  if(f['DaySinceLastOrder']<=2.5){
+                    return 0.25;
+                  }else{
+                    return 0.7778;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['PreferredPaymentMode_enc']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['WarehouseToHome']<=12.5){
+                    return 0.6;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }else{
+              if(f['CityTier']<=1.5){
+                if(f['CashbackAmount']<=163.05){
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.7692;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }
+          }else{
+            if(f['OrderAmountHikeFromlastYear']<=12.5){
+              if(f['CashbackAmount']<=156.23){
+                return 1.0;
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['DaySinceLastOrder']<=2.5){
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  if(f['WarehouseToHome']<=13.5){
+                    return 0.0;
+                  }else{
+                    return 0.6154;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=17.0){
+                    return 0.0;
+                  }else{
+                    return 0.1667;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=165.805){
+                  return 0.0;
+                }else{
+                  if(f['Tenure']<=1.5){
+                    return 0.5;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['Complain']<=0.5){
+            if(f['OrderAmountHikeFromlastYear']<=20.5){
+              if(f['Tenure']<=2.0){
+                if(f['CashbackAmount']<=137.305){
+                  return 0.0;
+                }else{
+                  if(f['WarehouseToHome']<=10.5){
+                    return 0.5417;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=12.5){
+                  if(f['NumberOfAddress']<=2.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['CashbackAmount']<=148.825){
+                return 1.0;
+              }else{
+                if(f['OrderAmountHikeFromlastYear']<=22.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }else{
+            if(f['Tenure']<=11.5){
+              if(f['WarehouseToHome']<=16.5){
+                if(f['OrderCount']<=2.5){
+                  if(f['Tenure']<=4.0){
+                    return 1.0;
+                  }else{
+                    return 0.7143;
+                  }
+                }else{
+                  if(f['CashbackAmount']<=149.365){
+                    return 0.6667;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              return 0.0;
+            }
+          }
+        }
+      }
+    }
+}
+function t9(f){
+    if(f['MaritalStatus_enc']<=1.5){
+      if(f['DaySinceLastOrder']<=1.5){
+        if(f['PreferredPaymentMode_enc']<=2.5){
+          if(f['CashbackAmount']<=167.92){
+            if(f['NumberOfDeviceRegistered']<=3.5){
+              if(f['Complain']<=0.5){
+                if(f['NumberOfAddress']<=4.5){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.22;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.0667;
+                  }
+                }
+              }else{
+                if(f['WarehouseToHome']<=22.5){
+                  if(f['CouponUsed']<=3.5){
+                    return 0.3542;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['OrderCount']<=1.5){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }else{
+              if(f['Tenure']<=1.5){
+                if(f['Complain']<=0.5){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.6316;
+                  }else{
+                    return 0.1176;
+                  }
+                }else{
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.8571;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['PreferredLoginDevice_enc']<=0.5){
+                  if(f['CashbackAmount']<=127.08){
+                    return 0.75;
+                  }else{
+                    return 0.2143;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=9.5){
+                    return 0.0606;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['NumberOfDeviceRegistered']<=5.5){
+              if(f['NumberOfAddress']<=8.5){
+                if(f['NumberOfDeviceRegistered']<=3.5){
+                  if(f['PreferredLoginDevice_enc']<=0.5){
+                    return 0.3636;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['CityTier']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.0357;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=7.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['NumberOfAddress']<=6.0){
+                return 0.0;
+              }else{
+                return 1.0;
+              }
+            }
+          }
+        }else{
+          if(f['CashbackAmount']<=220.495){
+            if(f['WarehouseToHome']<=13.0){
+              return 0.0;
+            }else{
+              if(f['CashbackAmount']<=141.06){
+                if(f['CityTier']<=1.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['CashbackAmount']<=201.83){
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.6571;
+                  }else{
+                    return 0.1538;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            return 0.0;
+          }
+        }
+      }else{
+        if(f['Complain']<=0.5){
+          if(f['CouponUsed']<=6.5){
+            if(f['SatisfactionScore']<=4.5){
+              if(f['DaySinceLastOrder']<=32.0){
+                if(f['OrderCount']<=11.5){
+                  if(f['PreferedOrderCat_enc']<=0.5){
+                    return 0.096;
+                  }else{
+                    return 0.0343;
+                  }
+                }else{
+                  if(f['Tenure']<=11.0){
+                    return 0.9091;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['Tenure']<=1.5){
+                if(f['NumberOfAddress']<=3.5){
+                  if(f['CityTier']<=2.0){
+                    return 0.0;
+                  }else{
+                    return 0.6875;
+                  }
+                }else{
+                  if(f['HourSpendOnApp']<=3.5){
+                    return 0.8333;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['PreferedOrderCat_enc']<=0.5){
+                  if(f['NumberOfAddress']<=9.0){
+                    return 0.0;
+                  }else{
+                    return 0.4286;
+                  }
+                }else{
+                  if(f['WarehouseToHome']<=14.5){
+                    return 0.037;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['Tenure']<=6.0){
+              if(f['OrderAmountHikeFromlastYear']<=12.5){
+                if(f['SatisfactionScore']<=3.5){
+                  if(f['CashbackAmount']<=197.87){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }else{
+                if(f['PreferredPaymentMode_enc']<=1.0){
+                  return 1.0;
+                }else{
+                  return 0.0;
+                }
+              }
+            }else{
+              if(f['OrderAmountHikeFromlastYear']<=13.5){
+                if(f['OrderCount']<=12.5){
+                  if(f['CityTier']<=2.0){
+                    return 0.0;
+                  }else{
+                    return 0.2;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['PreferredPaymentMode_enc']<=1.5){
+                  if(f['OrderCount']<=9.5){
+                    return 0.8;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 0.0;
+                }
+              }
+            }
+          }
+        }else{
+          if(f['Tenure']<=1.5){
+            if(f['NumberOfDeviceRegistered']<=2.5){
+              return 0.0;
+            }else{
+              if(f['PreferredPaymentMode_enc']<=2.5){
+                if(f['NumberOfAddress']<=3.5){
+                  if(f['OrderAmountHikeFromlastYear']<=18.0){
+                    return 0.359;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['OrderCount']<=2.5){
+                  if(f['DaySinceLastOrder']<=6.5){
+                    return 0.225;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['SatisfactionScore']<=2.5){
+                    return 0.0;
+                  }else{
+                    return 0.7857;
+                  }
+                }
+              }
+            }
+          }else{
+            if(f['CashbackAmount']<=121.23){
+              if(f['HourSpendOnApp']<=3.5){
+                return 1.0;
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['NumberOfAddress']<=6.5){
+                if(f['OrderAmountHikeFromlastYear']<=12.5){
+                  if(f['CouponUsed']<=4.5){
+                    return 0.0729;
+                  }else{
+                    return 0.4615;
+                  }
+                }else{
+                  if(f['Gender_enc']<=0.5){
+                    return 0.0;
+                  }else{
+                    return 0.0519;
+                  }
+                }
+              }else{
+                if(f['CashbackAmount']<=150.615){
+                  if(f['OrderCount']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 0.8571;
+                  }
+                }else{
+                  if(f['PreferedOrderCat_enc']<=2.5){
+                    return 0.0323;
+                  }else{
+                    return 0.3889;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }else{
+      if(f['Tenure']<=1.5){
+        if(f['PreferredLoginDevice_enc']<=0.5){
+          if(f['OrderAmountHikeFromlastYear']<=12.5){
+            if(f['SatisfactionScore']<=4.5){
+              return 1.0;
+            }else{
+              if(f['CityTier']<=2.0){
+                return 1.0;
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            if(f['SatisfactionScore']<=2.5){
+              if(f['OrderCount']<=5.5){
+                if(f['CashbackAmount']<=176.875){
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 0.1429;
+                  }else{
+                    return 0.5;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                return 1.0;
+              }
+            }else{
+              if(f['CityTier']<=2.0){
+                if(f['DaySinceLastOrder']<=1.5){
+                  if(f['WarehouseToHome']<=19.0){
+                    return 1.0;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['OrderCount']<=1.5){
+                  if(f['PreferredPaymentMode_enc']<=1.0){
+                    return 1.0;
+                  }else{
+                    return 0.125;
+                  }
+                }else{
+                  if(f['NumberOfDeviceRegistered']<=4.5){
+                    return 0.6923;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['NumberOfDeviceRegistered']<=3.5){
+            if(f['DaySinceLastOrder']<=1.5){
+              if(f['CityTier']<=2.0){
+                if(f['WarehouseToHome']<=11.0){
+                  return 1.0;
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=11.5){
+                    return 1.0;
+                  }else{
+                    return 0.375;
+                  }
+                }
+              }else{
+                if(f['HourSpendOnApp']<=2.5){
+                  return 0.0;
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['PreferredPaymentMode_enc']<=0.5){
+                return 1.0;
+              }else{
+                if(f['OrderCount']<=5.0){
+                  if(f['NumberOfAddress']<=5.0){
+                    return 0.061;
+                  }else{
+                    return 0.5;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }
+          }else{
+            if(f['WarehouseToHome']<=13.5){
+              if(f['Complain']<=0.5){
+                if(f['Gender_enc']<=0.5){
+                  if(f['SatisfactionScore']<=3.5){
+                    return 0.25;
+                  }else{
+                    return 0.0;
+                  }
+                }else{
+                  if(f['DaySinceLastOrder']<=1.5){
+                    return 0.75;
+                  }else{
+                    return 0.2727;
+                  }
+                }
+              }else{
+                if(f['PreferredPaymentMode_enc']<=2.5){
+                  if(f['PreferredPaymentMode_enc']<=0.5){
+                    return 1.0;
+                  }else{
+                    return 0.2667;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }
+            }else{
+              if(f['SatisfactionScore']<=1.5){
+                if(f['PreferedOrderCat_enc']<=2.5){
+                  return 0.0;
+                }else{
+                  if(f['CouponUsed']<=1.5){
+                    return 1.0;
+                  }else{
+                    return 0.1667;
+                  }
+                }
+              }else{
+                if(f['Tenure']<=0.5){
+                  return 1.0;
+                }else{
+                  if(f['NumberOfAddress']<=9.5){
+                    return 0.8025;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }else{
+        if(f['CashbackAmount']<=120.445){
+          if(f['PreferredPaymentMode_enc']<=1.5){
+            if(f['CashbackAmount']<=115.415){
+              return 0.0;
+            }else{
+              return 1.0;
+            }
+          }else{
+            if(f['WarehouseToHome']<=7.5){
+              if(f['HourSpendOnApp']<=2.5){
+                return 1.0;
+              }else{
+                return 0.0;
+              }
+            }else{
+              if(f['CashbackAmount']<=112.465){
+                return 0.0;
+              }else{
+                if(f['SatisfactionScore']<=3.5){
+                  return 1.0;
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=11.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }
+        }else{
+          if(f['Complain']<=0.5){
+            if(f['NumberOfDeviceRegistered']<=5.5){
+              if(f['Gender_enc']<=0.5){
+                if(f['NumberOfAddress']<=8.5){
+                  return 0.0;
+                }else{
+                  if(f['HourSpendOnApp']<=2.5){
+                    return 0.5;
+                  }else{
+                    return 0.0;
+                  }
+                }
+              }else{
+                if(f['OrderCount']<=6.5){
+                  if(f['OrderAmountHikeFromlastYear']<=23.5){
+                    return 0.0372;
+                  }else{
+                    return 0.2727;
+                  }
+                }else{
+                  if(f['Tenure']<=6.0){
+                    return 1.0;
+                  }else{
+                    return 0.1311;
+                  }
+                }
+              }
+            }else{
+              if(f['OrderCount']<=2.5){
+                if(f['CashbackAmount']<=173.09){
+                  return 0.0;
+                }else{
+                  if(f['PreferredPaymentMode_enc']<=2.5){
+                    return 0.875;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                return 0.0;
+              }
+            }
+          }else{
+            if(f['SatisfactionScore']<=3.5){
+              if(f['NumberOfDeviceRegistered']<=2.5){
+                if(f['WarehouseToHome']<=13.5){
+                  return 0.0;
+                }else{
+                  if(f['SatisfactionScore']<=2.0){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }else{
+                if(f['DaySinceLastOrder']<=0.5){
+                  if(f['NumberOfAddress']<=6.5){
+                    return 0.1;
+                  }else{
+                    return 0.7273;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=12.5){
+                    return 0.2353;
+                  }else{
+                    return 0.0208;
+                  }
+                }
+              }
+            }else{
+              if(f['CityTier']<=2.0){
+                if(f['CouponUsed']<=5.5){
+                  if(f['Tenure']<=4.5){
+                    return 0.6667;
+                  }else{
+                    return 0.0667;
+                  }
+                }else{
+                  return 1.0;
+                }
+              }else{
+                if(f['PreferedOrderCat_enc']<=1.5){
+                  if(f['PreferredPaymentMode_enc']<=1.5){
+                    return 0.0;
+                  }else{
+                    return 1.0;
+                  }
+                }else{
+                  if(f['OrderAmountHikeFromlastYear']<=19.5){
+                    return 0.4118;
+                  }else{
+                    return 1.0;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+}
+const TREES_CALL_COUNT = 10;
+function predictRF(f){ return (t0(f)+t1(f)+t2(f)+t3(f)+t4(f)+t5(f)+t6(f)+t7(f)+t8(f)+t9(f))/10; }
+
+const ENC={PreferredLoginDevice:{Computer:0,Phone:1},PreferredPaymentMode:{'Cash on Delivery':0,'Credit Card':1,'Debit Card':2,'E wallet':3,'UPI':4},Gender:{Female:0,Male:1},PreferedOrderCat:{Fashion:0,Grocery:1,'Laptop & Accessory':2,Mobile:3,Others:4},MaritalStatus:{Divorced:0,Married:1,Single:2}};
+function getF(){return{Tenure:+document.getElementById('Tenure').value,CityTier:+document.getElementById('CityTier').value,WarehouseToHome:+document.getElementById('WarehouseToHome').value,HourSpendOnApp:+document.getElementById('HourSpendOnApp').value,NumberOfDeviceRegistered:+document.getElementById('NumberOfDeviceRegistered').value,SatisfactionScore:+document.getElementById('SatisfactionScore').value,NumberOfAddress:+document.getElementById('NumberOfAddress').value,Complain:+document.querySelector('[name=Complain]:checked').value,OrderAmountHikeFromlastYear:+document.getElementById('OrderAmountHikeFromlastYear').value,CouponUsed:+document.getElementById('CouponUsed').value,OrderCount:+document.getElementById('OrderCount').value,DaySinceLastOrder:+document.getElementById('DaySinceLastOrder').value,CashbackAmount:+document.getElementById('CashbackAmount').value,PreferredLoginDevice_enc:ENC.PreferredLoginDevice[document.querySelector('[name=PLD]:checked').value]??1,PreferredPaymentMode_enc:ENC.PreferredPaymentMode[document.getElementById('PreferredPaymentMode').value]??2,Gender_enc:ENC.Gender[document.querySelector('[name=Gender]:checked').value]??1,PreferedOrderCat_enc:ENC.PreferedOrderCat[document.getElementById('PreferedOrderCat').value]??3,MaritalStatus_enc:ENC.MaritalStatus[document.getElementById('MaritalStatus').value]??2};}
+function doPredict(){
+  const btn=document.getElementById('btn-predict');
+  const loading=document.getElementById('loading');
+  btn.disabled=true; btn.style.display='none'; loading.style.display='block';
+  setTimeout(()=>{
+    const f=getF();
+    const prob=predictRF(f);
+    const pct=Math.round(prob*1000)/10;
+    const risk=pct<30?'low':pct<60?'medium':'high';
+    const rLabel={low:'Low Risk',medium:'Medium Risk',high:'High Risk'};
+    const bClass={low:'badge-green',medium:'badge-amber',high:'badge-red'};
+    const advice={low:'Pelanggan menunjukkan sinyal keterlibatan yang sehat. Pertahankan dengan promosi rutin.',medium:'Risiko sedang. Pertimbangkan penawaran retensi personal atau outreach proaktif.',high:'Risiko tinggi! Tindakan retensi segera sangat direkomendasikan.'};
+    const panel=document.getElementById('result-panel');
+    panel.className='result-panel '+risk;
+    const pctEl=document.getElementById('result-pct');
+    pctEl.textContent=pct.toFixed(1)+'%'; pctEl.className='result-pct pct-'+risk;
+    const badge=document.getElementById('risk-badge');
+    badge.textContent=rLabel[risk]; badge.className='badge '+bClass[risk];
+    const bar=document.getElementById('bar-fill');
+    bar.className='bar-fill bar-'+risk; bar.style.width='0%';
+    setTimeout(()=>{bar.style.width=Math.min(pct,100)+'%'},50);
+    document.getElementById('result-advice').textContent=advice[risk];
+    document.getElementById('feat-section').style.display='block';
+    const snap=[{name:'Tenure',val:f.Tenure+' bln'},{name:'Cashback',val:'$'+f.CashbackAmount},{name:'Komplain',val:f.Complain?'Ya':'Tidak'},{name:'Hari Terakhir',val:f.DaySinceLastOrder+' hr'},{name:'Satisfaction',val:f.SatisfactionScore+'/5'},{name:'Pesanan',val:f.OrderCount}];
+    document.getElementById('feat-grid').innerHTML=snap.map(s=>`<div class="feat-item"><span class="feat-name">${s.name}</span><span class="feat-val">${s.val}</span></div>`).join('');
+    btn.disabled=false; btn.style.display='flex'; loading.style.display='none';
+  }, 400);
+}
+</script>
+</body>
+</html>
